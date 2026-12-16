@@ -1,4 +1,43 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Night Shift</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312161a'/%3E%3Cpath d='M6 27V13h8v14M16 27V6h10v21' fill='none' stroke='%23d8e64a' stroke-width='2.4'/%3E%3Cpath d='M19 11h4M19 16h4M19 21h4M9 18h2M9 22h2' stroke='%23ffc27a' stroke-width='2.4'/%3E%3C/svg%3E"></head>
-<body><canvas id="view" aria-label="3D view of the city"></canvas><script type="module" src="/src/main.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Night Shift</title>
+<meta name="description" content="Watch real AI coding work as a city going up at night: every building is a file, every crew is a session.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312161a'/%3E%3Cpath d='M6 27V13h8v14M16 27V6h10v21' fill='none' stroke='%23d8e64a' stroke-width='2.4'/%3E%3Cpath d='M19 11h4M19 16h4M19 21h4M9 18h2M9 22h2' stroke='%23ffc27a' stroke-width='2.4'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the city. Drag to look around, scroll to zoom, click a building."></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<header id="top">
+  <b>Night Shift</b>
+  <button id="bPick" aria-haspopup="dialog"><span id="pName"></span><svg viewBox="0 0 12 12" width="11" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+  <div class="seg" id="mode" role="group" aria-label="What to watch" hidden><button data-m="replay">Replay</button><button data-m="live">Live</button></div>
+  <nav><button id="bHow">How it works</button><button id="bReal">How real is this?</button><button id="bSound" aria-pressed="false">Sound off</button></nav>
+</header>
+
+<section id="tour" hidden aria-live="polite"><div class="bar"><i></i></div><div id="tBody"></div><footer><button id="tBack">Back</button><button id="tSkip">Skip intro</button><button id="tNext" class="main">Next</button></footer></section>
+
+<section id="deck" hidden>
+  <div id="now"><p id="say" role="status"></p><button id="bFollow" hidden>Follow the action</button></div>
+  <div id="bar">
+    <button id="bPlay" aria-label="Pause"><svg viewBox="0 0 20 20" width="20" aria-hidden="true"><path id="iPlay" fill="currentColor"/></svg></button>
+    <div id="track"><canvas id="hist" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Time in the build"><i id="head"></i></div>
+    <span id="clock"></span>
+    <button id="bSpeed" aria-label="Speed">1×</button>
+  </div>
+</section>
+
+<dl id="stats" hidden><div><dd id="nB">0</dd><dt>buildings</dt></div><div><dd id="nF">0</dd><dt>floors</dt></div><div><dd id="nC">0</dd><dt>commands run</dt></div><div><dd id="nX">0</dd><dt>broke</dt></div></dl>
+
+<section id="crews" hidden><h2>On shift now</h2><ul id="crewList"></ul><p id="crewNone" class="dim"></p></section>
+
+<section id="card" hidden><button class="x" id="cX" aria-label="Close">Close</button><div id="cBody"></div></section>
+<section id="end" hidden><h2></h2><p></p><div class="act"></div></section>
+
+<dialog id="dPick"><form method="dialog"><button class="x">Close</button></form><h2>Pick a project</h2><p class="dim" id="pickSay"></p><div id="pickList"></div></dialog>
+<dialog id="dReal"><form method="dialog"><button class="x">Close</button></form><h2>How real is this?</h2><div id="realBody"></div></dialog>
+<p id="boot">Reading the city…</p>
+<script type="module" src="/src/main.js"></script>
+</body></html>

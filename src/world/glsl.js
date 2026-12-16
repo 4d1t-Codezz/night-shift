@@ -14,7 +14,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.03+7.1)*.25+vn(p*4.01+3.3)*.125+vn(p*8.1+1.7)*.0625;}
 vec4 cellAt(vec2 c){return texelFetch(uCells,ivec2(clamp(c+64.,0.,127.)),0);} // r: paved, g: lamps on, a: through road
 vec2 cellOf(vec2 p){return floor(p/72.+.5);}
-vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(vec3(.050,.066,.092),vec3(.008,.013,.027),pow(y,.42));c+=vec3(.075,.050,.028)*(.45+.55*uGlow)*exp(-y*9.);float m=max(dot(d,uMoon),0.);c+=vec3(.42,.5,.62)*(pow(m,90.)*.11+pow(m,9.)*.016);return c;}
+vec3 sky(vec3 d){float y=max(d.y,0.);vec3 c=mix(vec3(.036,.055,.088),vec3(.007,.012,.027),pow(y,.45));c+=vec3(.070,.044,.022)*(.22+.5*uGlow)*exp(-y*11.);float m=max(dot(d,uMoon),0.);c+=vec3(.42,.5,.62)*(pow(m,90.)*.11+pow(m,9.)*.016);return c;}
 // street lamps stand 14 m either side of the middle of each block edge; by symmetry one corner of the block is enough
 const vec3 LAMP=vec3(1.,.74,.45);
 float pool(vec2 q,vec2 l,float y){float h=7.6-y,d=dot(q-l,q-l);return 1150./pow(h*h+d+9.,1.5);}

@@ -72,9 +72,20 @@ export class Site {
   trails(scene) { // long-exposure streaks behind vehicles: time in the replay runs far faster than life
     this.tn = 26; this.tl = 22; const n = this.tn * 2 * this.tl * 2, g = new THREE.BufferGeometry(); this.tp = new THREE.BufferAttribute(new Float32Array(n * 3), 3); this.tc = new THREE.BufferAttribute(new Float32Array(n * 3), 3); g.setAttribute('position', this.tp); g.setAttribute('col', this.tc); const ix = []; for (let r = 0; r < this.tn * 2; r++) for (let i = 0; i < this.tl - 1; i++) { const a = (r * this.tl + i) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix); this.hist = new Map(); const m = new THREE.Mesh(g, mat(`in vec3 col; out vec3 vC,vW; void main(){vC=col;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, `in vec3 vC,vW; void main(){${CLIP}oC=vec4(vC*exp(-length(cameraPosition-vW)*.0012),0.);}`, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); m.frustumCulled = false; m.renderOrder = 5; scene.add(m);
   }
+  // the roads each van has chosen, drawn on the ground (used by the opening)
+  routes(crews) {
+    const N = 4000; if (!this.rt) {
+      const g = new THREE.BufferGeometry(), ix = []; this.rp = new THREE.BufferAttribute(new Float32Array(N * 12), 3); g.setAttribute('position', this.rp); for (let i = 0; i < N; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); g.setIndex(ix);
+      this.rt = new THREE.Mesh(g, mat(`out vec3 vW; void main(){vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, `in vec3 vW; void main(){if(uMirror>.5)discard;oC=vec4(vec3(.62,.72,.10)*.9,1.);}`, { side: THREE.DoubleSide, depthWrite: false })); this.rt.frustumCulled = false; this.rt.renderOrder = 3; this.scene.add(this.rt);
+    }
+    this.rt.visible = !!this.showRoutes; if (!this.showRoutes) return; let n = 0; const a = this.rp.array;
+    for (const c of crews) for (const q of c.squads) { const v = q.van; if (!v.moving) continue; const r = v.route.pts; for (let i = v.hint; i < r.length - 1 && n < N; i++) { const A = i === v.hint ? v : r[i], B = r[i + 1], l = Math.hypot(B.x - A.x, B.z - A.z) || 1, x = -(B.z - A.z) / l * 0.24, z = (B.x - A.x) / l * 0.24; a.set([A.x + x, 0.09, A.z + z, A.x - x, 0.09, A.z - z, B.x + x, 0.09, B.z + z, B.x - x, 0.09, B.z - z], n * 12); n++; } }
+    this.rt.geometry.setDrawRange(0, n * 6); this.rp.needsUpdate = true;
+  }
   // C: crews; dt is story time
-  draw(crews, list, dt, t, D, strong) {
-    for (const im of [...this.veh, this.men, this.dr, this.unit, this.fan, this.wheel, this.cone, this.pool]) im.count = 0; let tr = 0; const tp = this.tp.array, tc = this.tc.array; tc.fill(0);
+  begin() { for (const im of [...this.veh, this.men, this.dr, this.unit, this.fan, this.wheel, this.cone, this.pool]) im.count = 0; }
+  draw(crews, dt, strong) {
+    this.routes(crews); let tr = 0; const tp = this.tp.array, tc = this.tc.array; tc.fill(0);
     for (const c of crews) {
       for (const q of c.squads) {
         const v = q.van, yaw = Math.atan2(-v.dz, v.dx), type = v.moving ? v.type : q.mode === 'home' ? 0 : v.type; put(this.veh[type], v.x, 0, v.z, yaw); const on = v.moving ? 1 : q.mode === 'home' ? 0 : 0.35, L = [2.7, 4.8, 4.4, 2.8][type];
