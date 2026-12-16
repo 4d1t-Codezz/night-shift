@@ -1,0 +1,5 @@
+node_modules
+dist
+shots
+# everything read from the logs stays on this computer
+data
