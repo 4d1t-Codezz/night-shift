@@ -33,5 +33,6 @@ body.live #deck #bar,body.live #stats{display:none}body.live #deck{left:20px;tra
  #end{left:8px;right:8px;width:auto;bottom:128px;padding:16px 18px}#end h2{font-size:22px}#crews{left:8px;right:8px;bottom:8px;width:auto;max-height:40dvh;overflow:auto;padding:12px 16px}body.live #deck{bottom:auto;top:100px}
  dialog{padding:18px 18px 22px}#pickList button{grid-template-columns:1fr auto;gap:4px 10px}#pickList svg{display:none}
 }
+@media(max-width:700px){body:not(.touring):not(.live)::before{content:'';position:fixed;inset:0 0 auto;height:170px;background:linear-gradient(#0b0f14d9,#0b0f1480 60%,transparent);pointer-events:none;z-index:1}}
 @media(max-height:560px){#stats{display:none}#tour h2{font-size:22px;margin:8px 0 4px}#tour p{font-size:14.5px;margin-bottom:5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
