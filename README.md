@@ -16,7 +16,7 @@ A city at night that is really a record of AI coding work. Each project is a dis
     npm run build
     node open.mjs     # or double-click "Night Shift.bat"
 
-`npm run dev` starts the development version on port 5201. `npm test` runs the checks.
+`npm run dev` starts the development version on port 5201. `npm test` runs the checks. `python tools/watch.py 1440x860 hoverslam` plays a whole replay with the camera left alone and counts, from the drawn pixels, how often the building named in the caption can be seen.
 
 ## How real is it?
 
