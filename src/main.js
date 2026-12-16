@@ -53,7 +53,7 @@ const fit = () => { dir.tall = innerHeight > innerWidth * 1.05; const [pr, rf, a
 addEventListener('resize', fit); fit();
 function frame(rdt) {
   city.rdt = rdt; let dt = 0; if (A.mode === 'live') { dt = rdt; A.t += dt; A.live.tick(rdt); } else if (A.playing && !A.drag) { dt = Math.min(rdt * A.speed, A.T - A.t); A.t += dt; }
-  city.update(A.t, dt, dir.look); dir.step(rdt, A.t); if (A.tour.on) A.tour.tick(rdt); else A.ui.tick(rdt); hear(dt);
+  city.update(A.t, dt, dir.look); dir.rate = A.mode === 'live' || !A.playing ? 1 : A.speed || 1; dir.live = A.mode === 'live'; dir.step(rdt, A.t); if (A.tour.on) A.tour.tick(rdt); else A.ui.tick(rdt); hear(dt);
   if (A.mode === 'replay' && !A.tour.on && A.t >= A.T - 0.02 && !A.ended) { A.ended = true; A.playing = false; finish(); }
 }
 let heard = null; function hear(dt) { if (!A.sound.on) return; for (const k of city.cur.doing || []) if ((k.k === 'fail' || k.k === 'commit') && k !== heard && A.t - k.p < 0.3 && A.t >= k.p) { heard = k; k.k === 'fail' ? A.sound.alarm() : A.sound.lights(); } if (dt > 0 && Math.random() < dt * 2.2 * Math.min(4, city.jobs.length + 0.3)) A.sound.tap(); }

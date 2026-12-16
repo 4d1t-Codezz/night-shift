@@ -15,7 +15,7 @@ export class Tour {
       {
         h: 'The AI never wrote this story down', t: () => `<p>All it left is messy logs. Mostly it types long commands, and nothing says “I just made this file bigger”. That has to be <b>worked out from each command</b>, then checked against the project’s saved history.</p><p>Watch one file, <b>${base(C().tl.files[this.f].name)}</b>, go up.</p>`,
         fig: [['lines of code', () => { const s = C().tl.files[this.f].steps.filter(s => s.p0 <= app.t).at(-1); return num(s ? s.n0 + (s.n1 - s.n0) * Math.min(1, (app.t - s.p0) / (s.p1 - s.p0)) : 0); }], ['steps found so far', () => num(C().tl.files[this.f].steps.filter(s => s.p0 <= app.t).length)]],
-        on: () => { const d = C(), f = d.tl.files[this.f], l = d.D.lots[this.f], a = Math.max(0, f.born - 1.6); app.seek(a); app.speed = 0.8; this.loop = [a, Math.min(d.tl.T, f.steps[Math.min(5, f.steps.length - 1)].p1 + 2.5)]; this.view(l.x, 38, l.z, 150, 0.24, l.sx > 0 ? 0.5 : 2.6); },
+        on: () => { const d = C(), f = d.tl.files[this.f], l = d.D.lots[this.f], a = Math.max(0, f.born - 1.6); app.seek(a); app.speed = 0.8; this.loop = [a, Math.min(d.tl.T, f.steps[Math.min(5, f.steps.length - 1)].p1 + 2.5)]; this.view(l.x, 38, l.z, 150, ...this.clear(this.f, ...this.loop, l.x, 38, l.z, 150, 0.24, l.sx > 0 ? 0.5 : 2.6)); },
       },
       {
         h: 'A building may never move', t: () => '<p>New files keep turning up, and nobody knows how many are coming. Each one gets a plot that is <b>never given away again</b>, close to files from the same folder. The city can grow in any direction, and what you already know stays where it was.</p>',
@@ -29,12 +29,15 @@ export class Tour {
       },
       {
         get h() { return tour.x ? 'Things break, and the lights are off' : 'The lights are off until it’s saved'; }, next: 'Start building', t: () => (this.x ? '<p>When a command fails, <b>the alarm goes off</b> at that building until somebody has worked on it again.</p>' : '') + (C().tl.commits.length ? '<p>Buildings stay dark until the work is saved for good. Then <b>the power comes on</b>.</p>' : '') + '<p>That’s it. Now watch the whole thing go up from an empty lot.</p>',
-        on: () => { const d = C(); if (!this.x) return this.lights(); const l = d.D.lots[this.x.f]; app.seek(Math.max(0, this.x.p - 1)); app.speed = 0.8; this.then = [Math.min(d.tl.T - 0.1, this.x.p + 5), () => this.lights()]; this.view(l.x, 18, l.z, 120, 0.26, 0.7); },
+        on: () => { const d = C(); if (!this.x) return this.lights(); const l = d.D.lots[this.x.f]; app.seek(Math.max(0, this.x.p - 1)); app.speed = 0.8; this.then = [Math.min(d.tl.T - 0.1, this.x.p + 5), () => this.lights()]; this.view(l.x, 18, l.z, 120, ...this.clear(this.x.f, this.x.p - 1, this.x.p + 5, l.x, 18, l.z, 120, 0.26, 0.7)); },
       },
     ];
   }
   // points the camera, leaving room for the text on wide screens
-  view(x, y, z, r, el, az, drift = 0.04, snap = false) { const a = this.a, tall = a.dir.tall; r *= tall ? 1.55 : 1; const o = innerWidth > 900 ? r * 0.17 : 0; a.dir.auto = true; a.dir.script = { key: 'tour', x: x + Math.sin(az) * o * -1, y: tall ? y - r * 0.12 : y, z: z + Math.cos(az) * o, r, el, az, drift, snap, w: 1.4 }; }
+  place(x, y, z, r, az) { const tall = this.a.dir.tall; r *= tall ? 1.55 : 1; const o = innerWidth > 900 ? r * 0.17 : 0; return { x: x + Math.sin(az) * o * -1, y: tall ? y - r * 0.12 : y, z: z + Math.cos(az) * o, r }; }
+  view(x, y, z, r, el, az, drift = 0.04, snap = false) { const a = this.a; a.dir.auto = true; a.dir.script = { key: 'tour', ...this.place(x, y, z, r, az), el, az, drift, snap, w: 1.4 }; }
+  // the same shot, turned so that no other building stands in front of the one the text is about
+  clear(f, t0, t1, x, y, z, r, el, az) { const [a, e] = this.a.dir.clearest(this.a.city.cur, f, t0, t1, az, el, q => this.place(x, y, z, r, q)); return [e, a]; }
   lights() { const a = this.a, d = a.city.cur, m = d.tl.commits[0]; if (m === undefined) { a.speed = 1; this.loop = [0, d.tl.T]; return this.view(d.x, 10, d.z, d.size * 1.5, 0.4, 0.9); } a.seek(Math.max(0, m - 1.6)); a.speed = 0.6; this.loop = [m - 1.6, Math.min(d.tl.T, m + 5)]; this.view(d.x, 8, d.z, a.dir.reach(d, m) * 1.7, 0.4, 0.9); }
   busy() { const T = this.a.city.cur.tl.tasks.filter(k => isBuild(k.k) && k.f >= 0); let b = 0, at = 8; for (let t = 8; t < this.a.T - 18; t += 2) { const n = T.filter(k => k.p > t && k.p < t + 12).length; if (n > b) { b = n; at = t; } } return at; }
   moved() { let n = 0; this.a.city.cur.D.lots.forEach((l, i) => { if (!l) return; const k = l.x + ',' + l.z; if (!this.was.has(i)) this.was.set(i, k); else if (this.was.get(i) !== k) n++; }); return n; }

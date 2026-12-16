@@ -1,5 +1,5 @@
 // Everything around the 3D view: timeline, numbers, labels, the card for a building or crew, and the project list.
-import * as THREE from 'three'; import { describe, base, title, dur, doing } from './plain.js'; import { floors } from './rules.js'; import { stateAt, isBuild } from './timeline.js';
+import * as THREE from 'three'; import { describe, base, title, dur, doing } from './plain.js'; import { floors } from './rules.js'; import { stateAt, isBuild } from './timeline.js'; import { boxes } from './shots.js';
 export const $ = s => document.querySelector(s);
 const num = v => Math.round(v).toLocaleString('en-US'), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), s1 = (n, w) => `${num(n)} ${w}${Math.round(n) === 1 ? '' : 's'}`, times = n => n === 1 ? 'Once' : n === 2 ? 'Twice' : num(n) + ' times', V = new THREE.Vector3();
 const PLAY = 'M5 3l12 7-12 7z', PAUSE = 'M5 3h3.6v14H5zM11.4 3H15v14h-3.6z';
@@ -69,20 +69,27 @@ export class UI {
     }
     this.say(d, t); if (this.sel && (this.n = (this.n || 0) + 1) % 3 === 0) this.card();
   }
-  // one plain sentence about the most important thing going on
+  // One plain sentence about the most important thing going on. While the camera follows by itself, a building is only named when it can be seen.
   say(d, t) {
-    const now = performance.now(), held = now - (this.sat || 0); let k = null, b = 0;
-    for (const x of d.doing || []) { const p = IMPORTANCE[x.k] + (x.fix ? 3.5 : 0) + Math.min(2, Math.abs((x.n || 0) - (x.n0 || 0)) / 50); if (p > b) { b = p; k = x; } }
-    if (!k) { if (held > 3500 || this.a.t < 1) { this.saidK = null; $('#say').textContent = this.a.mode === 'replay' && t < 5 ? 'An empty lot. The crews are setting out.' : ''; } return; }
-    if (this.saidK === k || (held < 1300 && IMPORTANCE[k.k] < 8)) return; this.saidK = k; this.sat = now; const s = esc(doing(k, d.tl.files)); $('#say').innerHTML = k.k === 'fail' ? `<em>${s}</em>` : s;
+    const a = this.a, dir = a.dir, own = dir.auto, g = own ? dir.goal : null, now = performance.now(), held = now - (this.sat || 0), old = this.saidK, gone = own && old && old.f >= 0 && d.D.lots[old.f] && !this.seen(d, old.f); let k = null, b = 0;
+    for (const x of d.doing || []) {
+      let p = IMPORTANCE[x.k] + (x.fix ? 3.5 : 0) + Math.min(2, Math.abs((x.n || 0) - (x.n0 || 0)) / 50); if (own && x.k !== 'commit') { if (x.f >= 0 && d.D.lots[x.f]) { if (!this.seen(d, x.f)) continue; if (x.f === g?.f) p += 3; } else if (x.f >= 0) p *= 0.1; else p *= 0.4; }
+      if (p > b) { b = p; k = x; }
+    }
+    if (!k) { if (held > 3500 || gone || a.t < 1) { this.saidK = null; $('#say').textContent = a.mode === 'replay' && t < 5 ? 'An empty lot. The crews are setting out.' : ''; } return; }
+    if (old === k || (held < 1300 && !gone && IMPORTANCE[k.k] < 8)) return; this.saidK = k; this.sat = now; const s = esc(doing(k, d.tl.files)); $('#say').innerHTML = k.k === 'fail' ? `<em>${s}</em>` : s;
   }
+  // can this building be made out on the screen? Asked a few times a second, and a little slower to say no than yes, so nothing flickers.
+  seen(d, i) { const n = performance.now(); if (!(n - this.lookT < 110) || this.lookD !== d) { this.lookT = n; this.lookD = d; this.B = boxes(d, this.a.timeOf(d)); this.was = this.vis || new Map(); this.vis = new Map(); } let v = this.vis.get(i); if (v === undefined) { v = this.a.dir.sees(d, i, 0, this.B) > (this.was.get(i) ? 0.55 : 0.75); this.vis.set(i, v); } return v; }
   labels() {
-    const a = this.a, cam = a.city.cam, W = innerWidth, H = innerHeight, L = [...(a.city.tags || [])].sort((x, y) => y.w - x.w).slice(0, W < 720 ? 2 : 4).filter(l => Math.hypot(l.x - cam.position.x, l.y - cam.position.y, l.z - cam.position.z) < 620); let n = 0;
+    const a = this.a, cam = a.city.cam, W = innerWidth, H = innerHeight, d = a.city.cur, f = a.tour.on || !a.dir.auto ? -1 : this.saidK?.f ?? -1, T = (a.city.tags || []).filter(l => l.d !== d || l.i !== f), L = T.filter(l => Math.hypot(l.x - cam.position.x, l.y - cam.position.y, l.z - cam.position.z) < 620).sort((x, y) => y.w - x.w).slice(0, 10).filter(l => l.d !== d || this.seen(d, l.i)); let n = 0;
+    // the building in the caption always carries its name
+    if (f >= 0 && d.D.lots[f] && this.seen(d, f)) { const l = d.D.lots[f]; L.unshift({ d, i: f, x: l.x, y: a.city.hOf(d, f) + 6, z: l.z, al: stateAt(d.tl.files[f], a.t, {}).alarm, now: 1 }); } L.length = Math.min(L.length, W < 720 ? 2 : 4);
     if (a.hover) L.push({ ...a.hover, hv: 1 });
     for (const l of L) {
-      V.set(l.x, l.y, l.z).project(cam); if (V.z > 1 || Math.abs(V.x) > 0.97 || Math.abs(V.y) > 0.97) continue;
+      V.set(l.x, l.y, l.z).project(cam); if (l.now) V.y = Math.min(V.y, W < 720 ? 0.58 : 0.82); if (V.z > 1 || Math.abs(V.x) > 0.97 || V.y < -0.97 || V.y > (W < 720 && !a.tour.on ? 0.7 : 0.97)) continue;
       let e = this.pool[n]; if (!e) { e = document.createElement('span'); $('#tags').append(e); this.pool.push(e); } n++;
-      const t = base(l.d.tl.files[l.i].name); if (e.textContent !== t) e.textContent = t; e.className = l.hv ? 'hv' : l.al > 0.2 ? 'al' : ''; e.hidden = false; e.style.transform = `translate(${((V.x * 0.5 + 0.5) * W).toFixed(1)}px,${((0.5 - V.y * 0.5) * H).toFixed(1)}px) translate(-50%,-100%)`;
+      const t = base(l.d.tl.files[l.i].name); if (e.textContent !== t) e.textContent = t; e.className = l.hv ? 'hv' : l.al > 0.2 ? 'al' : l.now ? 'now' : ''; e.hidden = false; e.style.transform = `translate(${((V.x * 0.5 + 0.5) * W).toFixed(1)}px,${((0.5 - V.y * 0.5) * H).toFixed(1)}px) translate(-50%,-100%)`;
     }
     for (; n < this.pool.length; n++) this.pool[n].hidden = true;
   }
