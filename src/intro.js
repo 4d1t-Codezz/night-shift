@@ -5,7 +5,7 @@ export class Tour {
   constructor(app) {
     this.a = app; this.i = -1; this.on = false;
     $('#tNext').onclick = () => this.i === this.steps.length - 1 ? this.end() : this.go(this.i + 1); $('#tBack').onclick = () => this.go(this.i - 1); $('#tSkip').onclick = () => this.end();
-    const C = () => app.city.cur, squads = () => C().crews.squads;
+    const tour = this, C = () => app.city.cur, squads = () => C().crews.squads;
     this.steps = [
       {
         h: 'An AI built this city, one file at a time', next: 'Show me',
@@ -25,10 +25,10 @@ export class Tour {
       {
         h: 'Everybody has to get there', t: () => '<p>Many jobs run at once. Every van <b>finds its own way</b> through the streets, keeps its distance and queues at crossings. Nobody walks through a wall. They set off early, because the replay knows what is coming.</p><p>The lines are the routes they are driving right now.</p>',
         fig: [['vans driving', () => num(squads().filter(q => q.van.moving).length)], ['of them waiting', () => num(squads().filter(q => q.van.moving && q.van.v < 1).length)], ['people on foot or at work', () => num(squads().reduce((s, q) => s + q.men.filter(m => m.on).length, 0))]],
-        on: () => { const d = C(), at = this.busy(); app.seek(at); app.speed = 0.7; app.city.site.showRoutes = true; this.loop = [at, Math.min(d.tl.T, at + 14)]; this.view(d.x, 4, d.z, 215, 0.62, 0.5); },
+        on: () => { const d = C(), at = this.busy(); app.seek(at); app.speed = 0.7; app.city.site.showRoutes = true; this.loop = [at, Math.min(d.tl.T, at + 14)]; this.view(d.x, 4, d.z, 250, 0.95, 0.5); },
       },
       {
-        h: 'Things break, and the lights are off', next: 'Start building', t: () => (this.x ? '<p>When a command fails, <b>the alarm goes off</b> at that building until somebody has worked on it again.</p>' : '') + (C().tl.commits.length ? '<p>Buildings stay dark until the work is saved for good. Then <b>the power comes on</b>.</p>' : '') + '<p>That’s it. Now watch the whole thing go up from an empty lot.</p>',
+        get h() { return tour.x ? 'Things break, and the lights are off' : 'The lights are off until it’s saved'; }, next: 'Start building', t: () => (this.x ? '<p>When a command fails, <b>the alarm goes off</b> at that building until somebody has worked on it again.</p>' : '') + (C().tl.commits.length ? '<p>Buildings stay dark until the work is saved for good. Then <b>the power comes on</b>.</p>' : '') + '<p>That’s it. Now watch the whole thing go up from an empty lot.</p>',
         on: () => { const d = C(); if (!this.x) return this.lights(); const l = d.D.lots[this.x.f]; app.seek(Math.max(0, this.x.p - 1)); app.speed = 0.8; this.then = [Math.min(d.tl.T - 0.1, this.x.p + 5), () => this.lights()]; this.view(l.x, 18, l.z, 120, 0.26, 0.7); },
       },
     ];

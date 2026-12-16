@@ -8,31 +8,35 @@ export const kindOf = f => {
   if (/(^|\/)(tests?|spec)\//.test(f) || /\.(test|spec)\./.test(b)) return 'test'; if (/^(css|scss)$/.test(e)) return 'style'; if (/^(md|txt)$/.test(e)) return 'doc'; if (/^(html?|liquid)$/.test(e)) return 'page';
   if (/^(json|json5|ya?ml|toml|ini|cfg|gitignore|lock|spec|plist|xml|uproject)$/.test(e) || /config\./.test(b)) return 'setup'; if (/^(bat|cmd|ps1|sh)$/.test(e) || /(^|\/)(tools?|scripts?|bench)\//i.test(f)) return 'tool'; return 'code';
 };
-const keep = f => !SKIP.test(f) && !/(^|\/)(package-lock\.json|.*\.log|.*\.pyc|\$.*)$/.test(f) && !/(^|\/)_?tmp|~$/i.test(f);
+export const keep = f => !SKIP.test(f) && !/(^|\/)(package-lock\.json|.*\.log|.*\.pyc|\$.*)$/.test(f) && !/(^|\/)_?tmp|~$/i.test(f);
 const isDir = p => { try { return statSync(p).isDirectory(); } catch { return false; } };
+
+export const realDirs = () => { const dirs = new Map(); return r => { if (!dirs.get(r)) dirs.set(r, isDir(r)); return dirs.get(r); }; };
+export const errorFiles = (a, key) => (a.at || []).map(locate).filter(x => x?.key === key && x.file).map(x => x.file);
+// One session often works on several projects. This splits each action by project, remembering where the session last was for steps that name no folder.
+export function router(real) {
+  let now = null; return a => {
+    const by = new Map(), put = (q, o) => { if (!by.has(q.key)) by.set(q.key, { q, ops: [] }); by.get(q.key).ops.push(o); };
+    let home = locate(a.cwd); if (home && !real(home.root)) home = null; let touched = null;
+    for (const o of a.ops) {
+      let q = o.p && locate(o.p); if (q && !real(q.root)) q = now && q.root.slice(0, q.root.lastIndexOf('/')) === now.root.slice(0, now.root.lastIndexOf('/')) ? { ...now, file: [q.name, q.file].filter(Boolean).join('/') } : null; // "../src/x" read from a folder we lost track of
+      if (o.k === 'commit') { const r = locate(o.p); if (r && real(r.root)) { put(r, { k: 'commit' }); touched = r; } continue; }
+      if (o.k === 'push') continue;
+      if (o.k === 'move' || o.k === 'copy') { const z = locate(o.to); if (q?.file && o.k === 'move') put(q, { k: 'del', f: q.file }); if (z?.file && real(z.root)) { put(z, { k: 'write', f: z.file, rows: null, sure: false }); touched = z; } continue; }
+      if (!q) { if (o.k === 'run') { const r = home || now; if (r) put(r, { k: 'run', f: null }); } continue; }
+      if (!q.file) continue; put(q, { ...o, p: undefined, f: q.file }); if (o.k !== 'read') touched = q;
+    }
+    const base = touched || home || now; if (base && (touched || home)) now = base;
+    if (!by.size && a.what && a.what !== 'git' && base) by.set(base.key, { q: base, ops: [] });
+    return [...by.values()].map(x => ({ ...x, guess: !home && !touched }));
+  };
+}
 
 // logs: [{crew, boss, acts}] -> [{root, name, files, crews, events, check}]
 export function stories(logs, { disk = true, only = null } = {}) {
-  const P = new Map(), dirs = new Map(), real = r => { if (!dirs.has(r)) dirs.set(r, isDir(r)); return dirs.get(r); };
+  const P = new Map(), real = realDirs();
   const get = q => { let p = P.get(q.key); if (!p) P.set(q.key, p = { key: q.key, root: q.root, name: q.name, acts: [], known: new Set() }); return p; };
-  for (const L of logs) {
-    let now = null;
-    for (const a of L.acts) {
-      const by = new Map(), put = (q, o) => { if (!by.has(q.key)) by.set(q.key, { q, ops: [] }); by.get(q.key).ops.push(o); };
-      let home = locate(a.cwd); if (home && !real(home.root)) home = null; let touched = null;
-      for (const o of a.ops) {
-        let q = o.p && locate(o.p); if (q && !real(q.root)) q = now && q.root.slice(0, q.root.lastIndexOf('/')) === now.root.slice(0, now.root.lastIndexOf('/')) ? { ...now, file: [q.name, q.file].filter(Boolean).join('/') } : null; // "../src/x" read from a folder we lost track of
-        if (o.k === 'commit') { const r = locate(o.p); if (r && real(r.root)) { put(r, { k: 'commit' }); touched = r; } continue; }
-        if (o.k === 'push') continue;
-        if (o.k === 'move' || o.k === 'copy') { const z = locate(o.to); if (q?.file && o.k === 'move') put(q, { k: 'del', f: q.file }); if (z?.file && real(z.root)) { put(z, { k: 'write', f: z.file, rows: null, sure: false, from: q?.key === z.key ? q.file : null }); touched = z; } continue; }
-        if (!q) { if (o.k === 'run') { const r = home || now; if (r) put(r, { k: 'run', f: null }); } continue; }
-        if (!q.file) continue; put(q, { ...o, p: undefined, f: q.file }); if (o.k !== 'read') touched = q;
-      }
-      const base = touched || home || now; if (base && (touched || home)) now = base;
-      if (!by.size && a.what && a.what !== 'git' && base) by.set(base.key, { q: base, ops: [] });
-      for (const { q, ops } of by.values()) get(q).acts.push({ crew: L.crew, boss: L.boss, w: a.w, t: a.t, e: a.e, what: a.what, bad: a.bad, skip: a.skip, at: (a.at || []).map(locate).filter(x => x?.key === q.key && x.file).map(x => x.file), ops, guess: !home && !touched });
-    }
-  }
+  for (const L of logs) { const route = router(real); for (const a of L.acts) for (const { q, ops, guess } of route(a)) get(q).acts.push({ crew: L.crew, boss: L.boss, w: a.w, t: a.t, e: a.e, what: a.what, bad: a.bad, skip: a.skip, at: errorFiles(a, q.key), ops, guess }); }
   const out = []; for (const p of P.values()) { if (only && !only(p)) continue; const wrote = new Set(p.acts.flatMap(a => a.ops.filter(o => (o.k === 'write' || o.k === 'edit') && keep(o.f)).map(o => o.f.toLowerCase()))); if (wrote.size < 8 || !real(p.root)) continue; const s = tell(p, disk); if (s) out.push(s); }
   return out.sort((a, b) => a.start - b.start);
 }
@@ -57,7 +61,7 @@ function tell(p, disk) {
     if (what || a.bad) {
       const rf = runs.map(o => o.f).find(f => f && keep(f)), k = { test: 'test', build: 'run', install: 'run', shot: 'look', look: 'look', search: 'search', web: 'web', agent: 'agent' }[what] || 'run';
       const e = add(a.t, Math.max(500, a.e - a.t), k, { f: rf ? file(rf) : null, c, guess: a.guess });
-      if (a.bad) { const hit = a.at.map(x => x.toLowerCase()).find(x => files.has(x) && keep(x)), f = hit ? files.get(hit) : rf ? file(rf) : lastBuilt.get(a.crew) || null; add(a.e, 400, 'fail', { f, c, sure: !!hit }); }
+      if (a.bad) { const named = a.at.map(x => files.get(x.toLowerCase())).filter(Boolean); add(a.e, 400, 'fail', { f: null, c, named: named.length, maybe: [...named, rf && file(rf), lastBuilt.get(a.crew)].filter(Boolean) }); }
     }
   }
   if (!ev.length) return null;
@@ -89,6 +93,7 @@ function tell(p, disk) {
   for (const e of E) if (e.f && !built.has(e.f)) e.f = null;
   const size = new Map(), open = new Map(), res = [];
   for (const e of E) {
+    if (e.k === 'fail') { const at = e.maybe.findIndex(f => idx.has(f) && size.has(f)); e.f = e.maybe[at] || null; e.sure = at >= 0 && at < e.named; } // the first file it could be that is standing at that moment
     const f = e.f; let i = -1; if (f) { if (!idx.has(f)) { if (e.k !== 'build') { if (e.k === 'read' || e.k === 'gone') continue; i = -1; } else { idx.set(f, list.length); list.push({ name: f.name, kind: kindOf(f.name) }); } } i = idx.get(f) ?? -1; }
     const o = { t: Math.round(e.t - first), d: Math.round(e.d), k: e.k, f: i, c: e.c }; if (e.inf || e.guess) o.q = 1;
     if (e.k === 'build') { const was = size.get(f) || 0, n = f.bin ? 0 : e.n ?? was; o.k = !size.has(f) ? 'new' : n > was ? 'add' : n < was ? 'cut' : 'redo'; o.n = n; size.set(f, n); if (open.get(f)) { o.fix = 1; open.delete(f); } }
@@ -99,4 +104,4 @@ function tell(p, disk) {
 }
 const nearest = (acts, t, crew) => { let b = null; for (const a of acts) { if (a.t > t + 2000) break; b = a; } return crew(b || acts[0]); };
 const born = (p, a, b) => { try { const t = statSync(p).birthtimeMs; return t > a && t < b + 2000 ? t : null; } catch { return null; } };
-const diskRows = p => { try { const s = statSync(p); if (!s.isFile()) return undefined; if (s.size > 1.5e6) return null; const b = readFileSync(p); return binary(b) ? null : rows(b.toString('utf8')); } catch { return undefined; } };
+export const diskRows = p => { try { const s = statSync(p); if (!s.isFile()) return undefined; if (s.size > 1.5e6) return null; const b = readFileSync(p); return binary(b) ? null : rows(b.toString('utf8')); } catch { return undefined; } };

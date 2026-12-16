@@ -1,6 +1,8 @@
+import { homedir } from 'node:os';
 // Works out what a shell command did to which files, without running it and without keeping any of its text.
 // Most code in these projects was written by commands ("cat > file <<E", small Python edit scripts, sed), so this is where buildings come from.
 
+const HOME = homedir().replace(/\\/g, '/');
 export const WRAP = 100; // a very long line counts as several, the way it would wrap on screen
 export const rows = s => { if (!s) return 0; let n = 0; for (const l of s.replace(/\r?\n$/, '').split('\n')) n += Math.max(1, Math.ceil(l.length / WRAP)); return n; };
 const grow = s => s.length / WRAP + (s.match(/\n/g) || []).length * 0.6; // for a piece of text inside lines: a rough size, only ever used as a difference
@@ -9,7 +11,7 @@ const EXT = /\.(m?[jt]sx?|cjs|py|css|html?|json[l5]?|md|txt|ya?ml|toml|bat|cmd|p
 export const isFile = s => EXT.test(s) || /(^|\/)\.(gitignore|env|nojekyll)$/.test(s);
 
 export function toPath(p, cwd) {
-  p = p.replace(/\\/g, '/').replace(/^~(?=\/|$)/, 'C:/Users/me').replace(/^\$(HOME|env:USERPROFILE)(?=\/|$)/i, 'C:/Users/me').replace(/^file:\/\/\//, '').replace(/^\/([a-z])(?=\/|$)/i, (_, d) => d.toUpperCase() + ':').replace(/^([a-z]):/, (_, d) => d.toUpperCase() + ':');
+  p = p.replace(/\\/g, '/').replace(/^~(?=\/|$)/, HOME).replace(/^\$(HOME|env:USERPROFILE)(?=\/|$)/i, HOME).replace(/^file:\/\/\//, '').replace(/^\/([a-z])(?=\/|$)/i, (_, d) => d.toUpperCase() + ':').replace(/^([a-z]):/, (_, d) => d.toUpperCase() + ':');
   if (!/^([A-Z]:|\/)/.test(p)) p = cwd + '/' + p;
   const out = []; for (const s of p.split('/')) { if (s === '..' && out.length > 1) out.pop(); else if (s && s !== '.') out.push(s); }
   return (p[0] === '/' ? '/' : '') + out.join('/');

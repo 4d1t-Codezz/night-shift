@@ -1,11 +1,13 @@
 // One log file -> a short list of actions. No prompt, message, command or output text is kept: only what kind of thing happened, when, and to which file.
-import { rows, readShell, readPower, toPath, isFile } from './shell.mjs';
+import { existsSync } from 'node:fs'; import { rows, readShell, readPower, toPath, isFile } from './shell.mjs';
 
 const diff = p => { let d = 0; for (const h of p) for (const l of h.lines) { const c = l[0]; if (c === '+') d += Math.max(1, Math.ceil((l.length - 1) / 100)); else if (c === '-') d -= Math.max(1, Math.ceil((l.length - 1) / 100)); } return d; };
 export const fresh = () => ({ open: {}, last: 0, scripts: {}, cwd: null, n: 0 });
 
+// What a crash looks like at the start of a line. Kept strict: reading a file that merely mentions an error is not a failure.
+const BROKE = /^(?:Traceback \(most recent call last\)|(?:Uncaught )?\w*(?:Error|Exception): |ERR |not ok \d|\u2716 |npm ERR!|FAIL(?:ED)?\b)/m;
 // Files named in an error message: where the alarm should ring.
-const named = (text, cwd) => { const out = []; for (const m of text.slice(0, 6000).matchAll(/(?:[A-Za-z]:)?[\w .\\/-]*?[\w-]+\.(?:m?jsx?|tsx?|py|css|html|json|cpp|cs|h|liquid|bat|ps1|sh|toml|ya?ml)\b/g)) { const f = m[0].trim().replace(/^.*?(?=[A-Za-z]:[\\/])/, '').replace(/^.* (?=[^ ]*$)/, x => /:/.test(x) ? x : ''); if (f.length < 160 && isFile(f) && !/node_modules|site-packages|Lib[\\/]|node:/.test(f)) { const p = toPath(f, cwd); if (!out.includes(p)) out.push(p); if (out.length > 4) break; } } return out; };
+const named = (text, cwd) => { const out = []; for (const m of text.slice(0, 6000).matchAll(/(?:(?<!\w)[A-Za-z]:[\\/][\w .\\/-]*?|[\w.\\/-]*?)[\w-]+\.(?:m?jsx?|tsx?|py|css|html|json|cpp|cs|h|liquid|bat|ps1|sh|toml|ya?ml)\b/g)) { const f = m[0]; if (f.length > 160 || !isFile(f) || /node_modules|site-packages|Lib[\\/]|node:/.test(f)) continue; const p = toPath(f, cwd); if (/ /.test(f) && !existsSync(p)) continue; /* words from the message, not a path */ if (!out.includes(p)) out.push(p); if (out.length > 4) break; } return out; };
 
 // Feeds one parsed log line into the state; calls emit(action) when an action is complete, and begin(action) when it starts (for the live view).
 export function feed(st, j, emit, begin = () => {}) {
@@ -31,11 +33,12 @@ export function feed(st, j, emit, begin = () => {}) {
   } else if (j.type === 'user') {
     if (Array.isArray(c)) for (const b of c) {
       if (b.type !== 'tool_result') continue; const a = st.open[b.tool_use_id]; if (!a) continue; delete st.open[b.tool_use_id]; a.e = Math.max(a.t, t);
-      const tx = b.is_error ? (typeof b.content === 'string' ? b.content : (b.content || []).map(x => x.text || '').join('\n')) : '';
+      const tx = typeof b.content === 'string' ? b.content : (b.content || []).map(x => x.text || '').join('\n');
       if (b.is_error) {
         if (/^Exit code \d+/.test(tx)) { a.bad = 1; a.at = named(tx, a.cwd); }
         else { a.skip = 1; a.ops = a.ops.filter(o => o.k === 'read' || o.k === 'run'); } // refused, blocked or mistyped: nothing was changed
-      } else { const p = j.toolUseResult?.structuredPatch; if (p?.length && a.ops[0]?.k === 'edit') a.ops[0].d = diff(p); }
+      } else if (a.ops.some(o => o.k === 'run') && BROKE.test(tx)) { a.bad = 2; a.at = named(tx.slice(Math.max(0, tx.search(BROKE) - 200)), a.cwd); } // "test | tail" hides the error code, but the output still shows it
+      else { const p = j.toolUseResult?.structuredPatch; if (p?.length && a.ops[0]?.k === 'edit') a.ops[0].d = diff(p); }
       emit(a);
     }
     st.last = t;

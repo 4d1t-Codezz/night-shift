@@ -20,7 +20,7 @@ const A = window.A = {
   timeOf: d => d === city.cur ? A.t : d.t,
   async setMode(m) {
     if (m === A.mode) return; A.mode = m; document.body.classList.toggle('live', m === 'live'); for (const b of $('#mode').children) b.classList.toggle('on', b.dataset.m === m);
-    $('#crews').hidden = m !== 'live'; $('#end').hidden = true; A.ui.close(); $('#say').textContent = ''; if (m === 'live') { $('#deck').hidden = false; await A.live.start(); } else { A.live.stop(); A.open(Math.max(0, city.d.indexOf(city.cur))); }
+    $('#crews').hidden = m !== 'live'; $('#end').hidden = true; A.ui.close(); $('#say').textContent = ''; if (m === 'live') { $('#deck').hidden = false; await A.live.start(); } else { A.live.stop(); A.load(A.live.fresh || list, city.cur.name); A.start(); }
   },
   load(l, name) { list = l; city.load(l); const i = l.findIndex(p => p.name === name); city.focus(Math.max(0, i), 0); A.T = city.cur.tl.T; A.ui.project(); },
   run(s, dt = 1 / 30) { for (let i = 0; i < s / dt; i++) frame(dt); A.ui.acc = 0; A.ui.tick(0.2); }, // for tests: move on by hand

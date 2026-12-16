@@ -1,5 +1,6 @@
 // Which project does a path belong to? A project is a folder directly inside one of the places projects are kept.
-const PLACES = ['C:/Users/me/Developer', 'C:/Users/me/Projects', 'C:/Users/me/dev', 'C:/Dev', 'C:/Users/me/OneDrive/Documents/Claude Code', 'C:/Users/me/Downloads/Github', 'C:/Users/me/Downloads'].map(s => [s, s.toLowerCase() + '/']);
+import { homedir } from 'node:os'; const HOME = homedir().replace(/\\/g, '/');
+const PLACES = [...['Developer', 'Projects', 'dev', 'OneDrive/Documents/Claude Code', 'Downloads/Github', 'Downloads'].map(x => HOME + '/' + x), 'C:/Dev'].map(s => [s, s.toLowerCase() + '/']);
 export const SKIP = /(^|\/)(node_modules|\.git|dist|build|__pycache__|\.venv|venv|\.next|\.claude|Saved|Intermediate|DerivedDataCache|shots|\.vite|\.pio|target|\.wrangler|tmp|temp)(\/|$)/i;
 const cache = new Map();
 export function locate(p) {
