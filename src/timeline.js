@@ -16,7 +16,8 @@ export function compile(story, secs) {
     if (f && e.k === 'fail') f.alarms.push({ p0: p, p1: Math.min(T, p + 7) }); if (f && e.k === 'read') f.reads++; if (f && e.k === 'gone') f.gone = p;
     if (e.k === 'commit') marks.push(p); tasks.push({ id: i, k: e.k, f: e.f, c: e.c, p, q, n: e.n, n0, real: e.t, inf: !!e.q, fix: !!e.fix });
   });
-  for (const f of F) f.lit = marks.find(m => m >= f.born - 0.01) ?? Infinity;
+  // with no git history there are no commits to switch the power on, so a building lights up when its first work is done
+  for (const f of F) f.first = marks.length ? marks.find(m => m >= f.born - 0.01) ?? Infinity : f.steps.length ? f.steps[0].p1 + 1 : Infinity;
   return { T, tasks, files: F, commits: marks, real, span: ev.length ? ev[ev.length - 1].t : 0, crews: story.crews, name: story.name };
 }
 // Height in metres of one file's building at second t. `up` is where the steel already reaches.
@@ -26,4 +27,10 @@ export function stateAt(f, t, out = {}) {
   if (s) { const u = Math.min(1, Math.max(0, (t - s.p0) / (s.p1 - s.p0))), h0 = s.k === 'new' ? 0 : height(s.n0), h1 = height(s.n1), e = u * u * (3 - 2 * u); out.h = h0 + (h1 - h0) * e; out.up = Math.max(out.h, h0 + (h1 - h0) * Math.min(1, e * 1.0 + (u < 1 ? 0.35 : 0))); out.busy = t < s.p1 ? 1 : Math.max(0, 1 - (t - s.p1) / 1.6); out.k = s.k; }
   if (t > f.gone) { const u = Math.min(1, (t - f.gone) / 1.2); out.h *= 1 - u; out.up = out.h; out.busy = 0; }
   for (const x of f.alarms) if (t >= x.p0 && t < x.p1 + 0.6) out.alarm = Math.min(1, (t - x.p0) * 5, (x.p1 + 0.6 - t) * 1.6); return out;
+}
+// Power: a commit switches on everything built so far. Changing a building afterwards dims it until the next commit. `late` delays the wave with distance.
+export function litAt(f, marks, t, late = 0) {
+  if (t < f.first) return 0; const up = m => Math.min(1, Math.max(0, (t - late - m) / 0.9)); if (!marks.length) return up(f.first);
+  let m = f.first; for (const x of marks) if (x <= t && x >= f.first) m = x; let cut = null; for (const s of f.steps) if (s.p0 > m && s.p0 <= t) { cut = s.p0; break; }
+  if (cut !== null) return 1 - 0.8 * Math.min(1, (t - cut) / 0.5); const before = m > f.first && f.steps.some(s => s.p0 < m && s.p0 > (marks[marks.indexOf(m) - 1] ?? -1)); return m === f.first ? up(m) : before ? 0.2 + 0.8 * up(m) : 1;
 }

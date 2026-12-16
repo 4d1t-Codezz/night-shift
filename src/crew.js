@@ -1,6 +1,6 @@
 // The people and vehicles. Each session is a crew; a crew has several squads, each with a van. The story decides what must be built and when;
 // this decides who goes, which way they drive, who waits at the crossing, and where they stand. Squads leave early so they arrive on time.
-import { CURB, WALK, P } from './layout.js'; import { Roads, along } from './roads.js'; import { isBuild } from './timeline.js'; import { hash } from './rules.js';
+import { CURB, WALK, P } from './layout.js'; import { Roads, along } from './roads.js'; import { isBuild } from './timeline.js'; import { inset } from './rules.js';
 const LOOK = 9, MAXSQ = 26, PER = 14, WALKV = 8.5, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const NEEDS = k => isBuild(k) || k === 'read' || k === 'fail' || k === 'gone';
 export class Crews {
@@ -45,9 +45,9 @@ export class Crews {
   atWork(q) { q.mode = 'on'; q.until = Math.max(q.task.p + q.task.q, this.now + 1.4); q.men.forEach((m, i) => { m.on = true; m.act = 1; m.lift = 0; this.post(q, m, i); m.x = m.tx; m.z = m.tz; }); }
   // where one worker stands: roof deck for building, scaffold for repairs, inside with a torch for reading
   post(q, m, i) {
-    const l = q.lot, k = q.task.k, solo = k === 'read'; m.hide = solo && i > 0; m.torch = 0; m.w = 0.6 + this.rnd() * 1.4; const hx = l.w / 2, hz = l.d / 2;
+    const l = q.lot, k = q.task.k, solo = k === 'read'; m.hide = solo && i > 0; m.torch = 0; m.w = 0.6 + this.rnd() * 1.4; const s = inset(l, this.top(l.f, this.now)), hx = l.w * s / 2, hz = l.d * s / 2;
     if (solo) { m.side = 0; m.inside = true; m.tx = l.x + (this.rnd() - 0.5) * hx; m.tz = l.z + (this.rnd() - 0.5) * hz; m.torch = 1; return; } m.inside = false;
-    if (k === 'redo' || k === 'cut' || k === 'fail' || q.task.fix) { const a = Math.floor(this.rnd() * 4), u = (this.rnd() - 0.5) * 1.7; m.side = a + 1; m.lvl = 0.25 + this.rnd() * 0.7; m.tx = l.x + (a < 2 ? (a ? -1 : 1) * (hx + 0.9) : u * hx); m.tz = l.z + (a < 2 ? u * hz : (a === 2 ? 1 : -1) * (hz + 0.9)); m.x = m.tx; m.z = m.tz; } else { m.side = 0; m.tx = l.x + (this.rnd() - 0.5) * l.w * 0.72; m.tz = l.z + (this.rnd() - 0.5) * l.d * 0.72; }
+    if (k === 'redo' || k === 'cut' || k === 'fail' || q.task.fix) { const a = Math.floor(this.rnd() * 4), u = (this.rnd() - 0.5) * 1.7; m.side = a + 1; m.lvl = 0.25 + this.rnd() * 0.7; m.tx = l.x + (a < 2 ? (a ? -1 : 1) * (hx + 0.9) : u * hx); m.tz = l.z + (a < 2 ? u * hz : (a === 2 ? 1 : -1) * (hz + 0.9)); m.x = m.tx; m.z = m.tz; } else { m.side = 0; m.tx = l.x + (this.rnd() - 0.5) * hx * 1.5; m.tz = l.z + (this.rnd() - 0.5) * hz * 1.5; }
   }
   step(dt) {
     if (!(dt > 0)) return; this.now += dt; const now = this.now, T = this.tasks; while (this.next < T.length && (T[this.next].sent || T[this.next].p + T[this.next].q < now)) this.next++;
@@ -77,9 +77,9 @@ export class Crews {
     if (q.mode === 'on') {
       const l = q.lot, k = q.task, H = this.top(l.f, now); q.men.forEach((m, i) => {
         m.on = !m.hide && !(m.inside); m.w -= dt; if (m.w < 0) this.post(q, m, i); const ex = m.tx - m.x, ez = m.tz - m.z, d = Math.hypot(ex, ez); if (d > 0.15 && !m.side) { const s = Math.min(d, 2.6 * dt); m.x += ex / d * s; m.z += ez / d * s; m.dx = ex / d; m.dz = ez / d; m.go = 0.6; } else { m.go = 0; m.act = 1; if (m.side) { m.x = m.tx; m.z = m.tz; const a = m.side - 1; m.dx = a < 2 ? (a ? 1 : -1) : 0; m.dz = a < 2 ? 0 : a === 2 ? -1 : 1; } }
-        m.y = m.side ? Math.floor(Math.max(0, H - 3) * m.lvl / 3.6) * 3.6 + 0.2 : H;
+        m.y = m.side ? Math.floor((Math.max(0, H - 34) + Math.min(H - 2, 32) * m.lvl) / 3.6) * 3.6 + 0.25 : H;
       });
-      if (now > q.until + 0.6) { const [dx, dz] = this.door(l), cx = this.D.x + l.i * P, rx = cx + l.sx * WALK, v = q.van; q.path = { pts: [{ x: dx + l.sx * 0.3, z: dz }, { x: rx, z: dz }, { x: rx, z: v.z }, { x: cx + l.sx * (CURB + 0.3), z: v.z }] }; this.lineUp(q, 'out'); } return;
+      if (now > q.until + 3) { const [dx, dz] = this.door(l), cx = this.D.x + l.i * P, rx = cx + l.sx * WALK, v = q.van; q.path = { pts: [{ x: dx + l.sx * 0.3, z: dz }, { x: rx, z: dz }, { x: rx, z: v.z }, { x: cx + l.sx * (CURB + 0.3), z: v.z }] }; this.lineUp(q, 'out'); } return;
     }
     if (q.mode === 'rest' && now > q.t + 5) { const to = this.yardSpot(); if (!to) return; const r = this.roads.drive({ ...q.van.spot }, to); if (!r) { this.free(to); return; } const v = q.van; this.free(v.spot); v.spot = to; v.route = r; v.s = 0; v.hint = 0; v.max = 17; v.moving = true; v.type = 0; q.mode = 'back'; }
   }

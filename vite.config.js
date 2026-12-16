@@ -1,0 +1,2 @@
+const api = { name: 'night-shift-api', configureServer(s) { s.middlewares.use(async (q, r, next) => { if (!q.url.startsWith('/api/')) return next(); const { handle } = await import('./server/api.mjs'); if (!handle(q, r)) next(); }); } };
+export default { base: './', plugins: [api], server: { port: 5201, strictPort: true, host: '127.0.0.1', watch: { ignored: ['**/data/**', '**/shots/**'] } }, build: { target: 'esnext', chunkSizeWarningLimit: 1500 } };
