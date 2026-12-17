@@ -1,44 +1,87 @@
 # Night Shift
 
-A city at night that is really a record of AI coding work. Each project is a district, each file is a building, and each chat with Claude is a construction crew.
+**Watch an AI build something.** Night Shift turns the logs that [Claude Code](https://claude.com/claude-code) keeps on your computer into a 3D city at night. Every project is a neighborhood, every file is a building, and every chat with Claude is a construction crew.
 
-- Writing code adds floors. Reading a file sends someone in with a torch. Running a command starts a machine.
-- When a command fails an alarm goes off at the building it happened in, and it stops when that file is next changed.
-- A helper agent is a smaller crew with its own vehicle or a drone.
-- When work is saved (a commit) the lights come on.
+![A neighborhood going up from an empty lot as Claude writes the files](docs/build.webp)
 
-A short opening explains this on the city itself, and a small key stays on screen. What was hard to make is in a second set of steps, under “How real is this?”.
+*A real recording: the 1 h 15 min it took to make [Hoverslam](https://github.com/4d1t-Codezz/hoverslam), played back in about a minute.*
 
-**Replay** shows one project going up from an empty lot in one to two and a half minutes. **Live** shows the sessions running on this computer right now.
+## What you are seeing
 
-**Give a crew a job** (in Live) makes a new, empty practice folder (`crew-job-1`, `crew-job-2`, …, next to the other projects) and opens the Claude app there with your words typed in. Night Shift never starts Claude: nothing runs until you press send in the Claude app. It is a real chat, so it uses your Claude allowance. The city finds the new chat by its folder, calls it “your crew”, and grows a new neighborhood from an empty lot.
+| In the city | In the real work |
+| --- | --- |
+| A building | One file. Taller means more is written in it |
+| An orange frame | That file is being written right now |
+| Vans and workers | A crew. Each crew is one chat with Claude |
+| A smaller crew or a drone | A helper that Claude sent off on its own |
+| Someone going in with a torch | Claude is reading the file |
+| A red alarm | A command went wrong. It stops when that file is next changed |
+| The lights coming on | The work was saved (a commit) |
 
-A settings file in the practice folder keeps the crew inside it: it can make and change files there and look things up online, but it can’t run commands, use connected apps, or open files anywhere else. The rules are in `server/jobs.mjs`. They were checked with a signed-out Claude Code, not yet with a real job in the Claude app. The link that opens the app (`claude://code/new`) is not a documented one, so an update to the Claude app could change it.
+![Crew 1 writing more of autopilot.js, with the key on the left and the timeline below](docs/work.jpg)
 
-## Running it
+## Three ways to use it
 
-    npm install
-    npm run read      # reads the logs, prints a summary and checks it against git
-    npm run build
-    node open.mjs     # or double-click "Night Shift.bat"
+- **Replay** plays one project from an empty lot to a finished neighborhood, in one to two and a half minutes. Drag the timeline to jump anywhere, or click a building to see what happened to it.
+- **Live** shows the chats running on this computer right now.
+- **Give a crew a job** lets you type what you want built, then watch it go up. See [below](#give-a-crew-a-job).
 
-`npm run dev` starts the development version on port 5201. `npm test` runs the checks. `python tools/watch.py 1440x860 hoverslam` plays a whole replay with the camera left alone and counts, from the drawn pixels, how often the building named in the caption can be seen. `python tools/job.py 1440x860` tries a whole job with a pretend Claude and made-up logs.
+![Work saved: the lights come on across the whole neighborhood](docs/lights.jpg)
+
+## Run it
+
+You need [Node.js](https://nodejs.org), and it is made for Windows.
+
+```
+npm install
+npm run read
+npm run build
+node open.mjs
+```
+
+`npm run read` goes through your Claude Code logs, prints a summary and checks it against git. It only ever reads them. After the first time, you can double-click `Night Shift.bat` instead.
+
+If nothing has been read yet, the app shows two example replays: Hoverslam and a [flood map of Houston](https://github.com/4d1t-Codezz/harvey-3d).
 
 ## How real is it?
 
-Recorded: which session did what, in what order, when, which commands failed, and the size of every file at each commit.
+- **Recorded:** which chat did what, in what order and when, which commands failed, and the size of every file at each save.
+- **Worked out:** most code was written by commands, not by a plain "save file" step, so what a command did to a file is read out of the command itself. Those sizes are estimates until the next save corrects them. The app shows how many steps are estimates.
+- **Just for show:** the number of workers, vans and cranes, the routes they take, the weather, and the style of each building.
 
-Worked out: most code was written by shell commands, not by a save step, so what a command did to a file is read out of the command itself. Those sizes are estimates until the next commit corrects them. Every such step is marked in the data (`q: 1`), and the app shows how many there are.
+## Give a crew a job
 
-For show: the number of workers, vans and cranes, the routes they take, the weather, and the style of each building.
+In Live, type what you want built. Night Shift makes a new, empty practice folder (`crew-job-1`, `crew-job-2`, and so on) and opens the Claude app there with your words typed in. **Nothing starts until you press send in the Claude app.** It is a real chat, so it uses your Claude allowance. The city then finds the new chat and grows a neighborhood for it.
 
-## What was hard
+A settings file in the practice folder is there to keep the crew inside it. It can make files there and look things up online, but not run commands, use connected apps, or open files anywhere else. The rules are in [jobs.mjs](server/jobs.mjs).
 
-- **Messy logs.** `reader/` turns large logs into one story per project, line by line, and only ever reads them.
-- **A city that stays put.** Plots are only ever added, never moved (`src/layout.js`).
-- **Many crews.** They find routes, queue at crossings and do not pass through walls (`src/roads.js`, `src/crew.js`).
-- **Keeping it smooth.** Buildings, people and vehicles are drawn in batches, and quality steps down by itself on slower machines (`src/world/`).
+> **Not proven yet.** This part has been tested with a pretend Claude, and the rules with a signed-out Claude Code, but not with a real job in the Claude app. The link that opens the app is not a documented one, so an update could break it.
 
 ## Privacy
 
-The logs are private. The server answers only this computer and passes on file names, sizes, times and kinds of step, never text. The words of a job go into the link and are not kept. Only the app's own page may ask for a job. A replay that could be shared has to be made with `npm run export`, which builds a new file from a short list of allowed fields, only for projects that are already public. A test fails if anything else gets in.
+The logs hold whole conversations, so they stay on your computer.
+
+- The server answers only the computer it runs on. It passes on file names, sizes, times and kinds of step, never what was said.
+- Everything read from the logs goes in `data/`, which git ignores.
+- The words of a job go into the link and are not kept.
+- The example replays are made by `npm run export`, which copies only a short list of allowed facts, and only for projects that are already public. A test fails if anything else gets in.
+
+## How it works
+
+- **Reading messy logs** ([reader/](reader)). Large logs become one story per project, line by line.
+- **A city that stays put** ([layout.js](src/layout.js)). Plots are only ever added, so a new file never moves a building that is already there.
+- **Crews that get around** ([roads.js](src/roads.js), [crew.js](src/crew.js)). They find routes, queue at crossings and do not walk through walls.
+- **A camera that follows the work** ([director.js](src/director.js)). It looks for a spot where the building named in the caption is not hidden behind another one.
+- **Keeping it smooth** ([world/](src/world)). Buildings, people and vehicles are drawn in batches with [Three.js](https://threejs.org), and the picture quality steps down by itself on slower computers.
+
+## For developers
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development version on port 5201 |
+| `npm test` | Runs the checks |
+| `python tools/job.py 1440x860` | Tries a whole job with a pretend Claude and made-up logs |
+| `python tools/watch.py 1440x860 hoverslam` | Plays a whole replay and counts how often the building in the caption can be seen |
+| `python tools/readme.py` | Takes the pictures on this page again |
+
+The Python tools need [Playwright](https://playwright.dev/python/) and Chrome.
