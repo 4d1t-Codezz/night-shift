@@ -1,7 +1,7 @@
 // npm run read: logs -> data/city.json, with a summary checked against git.
 import os from 'node:os'; import { mkdirSync, writeFileSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url';
 import { listLogs, scanOne, LOGS } from './scan.mjs'; import { stories } from './story.mjs';
-export const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
+export const DATA = process.env.NIGHT_SHIFT_DATA || join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 export function readAll() { const logs = listLogs().map(l => scanOne(join(DATA, 'raw'), l)); return { logs, list: stories(logs) }; }
 if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === process.argv[1].toLowerCase()) {
   os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); const t = Date.now(), { logs, list } = readAll(); mkdirSync(DATA, { recursive: true }); writeFileSync(join(DATA, 'city.json'), JSON.stringify({ made: Date.now(), projects: list }));

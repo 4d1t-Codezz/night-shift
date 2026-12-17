@@ -1,8 +1,8 @@
 // The local side: hands the page the finished stories, then follows the logs that are growing right now.
 // It only ever answers this computer, only reads the logs, and passes on file names, sizes and kinds of step. Never text.
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs'; import { join, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { fork } from 'node:child_process'; import { createHash } from 'node:crypto';
-import { listLogs, V } from '../reader/scan.mjs'; import { eachLine } from '../reader/lines.mjs'; import { feed } from '../reader/events.mjs'; import { router, realDirs, errorFiles, keep, diskRows } from '../reader/story.mjs';
-const HERE = dirname(fileURLToPath(import.meta.url)), DATA = join(HERE, '..', 'data'), CITY = join(DATA, 'city.json');
+import { listLogs, V } from '../reader/scan.mjs'; import { eachLine } from '../reader/lines.mjs'; import { feed } from '../reader/events.mjs'; import { router, realDirs, errorFiles, keep, diskRows } from '../reader/story.mjs'; import { Jobs } from './jobs.mjs';
+const HERE = dirname(fileURLToPath(import.meta.url)), DATA = process.env.NIGHT_SHIFT_DATA || join(HERE, '..', 'data'), CITY = join(DATA, 'city.json');
 
 // The reading runs in its own low-priority process, so the page never waits for it.
 let reading = null, made = 0;
@@ -19,7 +19,8 @@ class Watch {
   }
   send(e) { const s = `data: ${JSON.stringify(e)}\n\n`; for (const r of this.out) r.write(s); }
   poll(first) {
-    const now = Date.now(); let list; if (first || !this.list || now - this.listed > 5000) { try { this.list = list = listLogs(); this.listed = now; } catch { return; } } else list = this.list;
+    const now = Date.now(); let list; if (first || !this.list || now - this.listed > (jobs.waiting ? 1500 : 5000)) { try { this.list = list = listLogs(); this.listed = now; } catch { return; } } else list = this.list;
+    try { jobs.poll(list, now); } catch {} this.send({ type: 'jobs', jobs: jobs.view(id) }); // first, so a new job's neighborhood is there before its first building
     for (const l of list) {
       let size, at; try { const s = statSync(l.path); size = s.size; at = s.mtimeMs; } catch { continue; } if (now - at > BUSY) continue;
       let c = this.logs.get(l.f); if (!c) this.logs.set(l.f, c = { f: l.f, off: 0, st: { open: {}, last: 0, scripts: {}, cwd: null, n: 0 }, crew: l.crew, boss: l.boss, route: router(real), at: 0, last: null }); c.at = at;
@@ -32,7 +33,7 @@ class Watch {
   act(c, a, ph, fresh) {
     const saved = c.route; let parts; if (ph === 'begin') { parts = saved(a); a.parts = parts; } else { parts = a.parts || saved(a); delete a.parts; }
     for (const { q, ops } of parts) {
-      const steps = []; for (const o of ops) { if ((o.k === 'write' || o.k === 'edit') && keep(o.f)) { const r = ph === 'end' ? diskRows(join(q.root, o.f)) : undefined; if (ph === 'end' && r === undefined) continue; steps.push({ k: 'build', f: o.f, n: ph === 'end' ? r ?? 0 : o.k === 'write' ? o.rows : null, d: o.d ?? null }); } else if (o.k === 'read' && keep(o.f)) steps.push({ k: 'read', f: o.f }); else if (o.k === 'del' && keep(o.f)) steps.push({ k: 'gone', f: o.f }); else if (o.k === 'run') steps.push({ k: 'run', f: o.f && keep(o.f) ? o.f : null }); else if (o.k === 'commit') steps.push({ k: 'commit' }); }
+      const steps = []; for (const o of ops) { if ((o.k === 'write' || o.k === 'edit') && keep(o.f)) { const r = ph === 'end' ? diskRows(join(q.tree || q.root, o.f)) : undefined; if (ph === 'end' && r === undefined) continue; steps.push({ k: 'build', f: o.f, n: ph === 'end' ? r ?? 0 : o.k === 'write' ? o.rows : null, d: o.d ?? null }); } else if (o.k === 'read' && keep(o.f)) steps.push({ k: 'read', f: o.f }); else if (o.k === 'del' && keep(o.f)) steps.push({ k: 'gone', f: o.f }); else if (o.k === 'run') steps.push({ k: 'run', f: o.f && keep(o.f) ? o.f : null }); else if (o.k === 'commit') steps.push({ k: 'commit' }); }
       const e = { type: 'act', ph, id: id(c.crew) + a.id, crew: id(c.crew), helper: !!c.boss, boss: c.boss ? id(c.boss) : null, project: q.name, t: ph === 'end' ? a.e : a.t, what: a.what, steps, bad: ph === 'end' && a.bad ? 1 : 0, at: ph === 'end' && a.bad ? errorFiles(a, q.key).slice(0, 3) : [], fresh };
       c.last = { project: q.name, k: steps.at(-1)?.k || a.what, f: steps.at(-1)?.f || null, what: a.what }; this.send(e);
     }
@@ -42,7 +43,17 @@ class Watch {
 }
 // replay the routing memory of a log that was already read, so "the project it was last in" is known
 function warm(c) { const route = router(real); let last = null; for (const a of c.acts.slice(-60)) for (const { q, ops } of route(a)) last = { project: q.name, ...(steps1(ops) || { k: a.what, f: null }), what: a.what }; return { route, last }; }
-let watch = null;
+let watch = null; const jobs = new Jobs();
+// Only the app's own page may ask for a job: another website open in the same browser is turned away by its origin and by the kind of content.
+function job(q, r) {
+  const say = (n, j) => { r.statusCode = n; r.setHeader('content-type', 'application/json'); r.setHeader('cache-control', 'no-store'); r.end(JSON.stringify(j)); };
+  if (q.method !== 'POST' || q.headers.origin !== 'http://' + q.headers.host || !/^application\/json\b/.test(q.headers['content-type'] || '')) return say(403, { error: 'Not allowed.' });
+  let b = '', big = false; q.setEncoding('utf8'); q.on('data', s => { if (b.length + s.length > 40000) big = true; else b += s; }); q.on('end', () => {
+    let j; try { j = JSON.parse(b); } catch {} if (big || !j || typeof j !== 'object') return say(400, { error: 'That could not be read.' }); if (typeof j.forget === 'string') { jobs.forget(j.forget); return say(200, {}); }
+    if (typeof j.text !== 'string') return say(400, { error: 'Type what Claude should do first.' }); let x; try { x = jobs.add(j.text); } catch { return say(500, { error: 'The practice folder could not be made.' }); }
+    say(x.error ? 400 : 200, x);
+  });
+}
 export function handle(q, r) {
   const host = (q.headers.host || '').replace(/:\d+$/, ''); if (!/^(127\.0\.0\.1|localhost)$/.test(host)) { r.statusCode = 403; r.end(); return true; } // only pages opened on this computer
   const url = q.url.split('?')[0];
@@ -50,6 +61,7 @@ export function handle(q, r) {
     const go = () => { if (!existsSync(CITY)) { r.statusCode = 503; return r.end(); } const j = JSON.parse(readFileSync(CITY, 'utf8')); for (const p of j.projects) { delete p.root; p.crews = p.crews.map(c => ({ id: id(c.id), helper: c.helper, boss: c.boss })); } r.setHeader('content-type', 'application/json'); r.setHeader('cache-control', 'no-store'); r.end(JSON.stringify(j)); };
     if (!existsSync(CITY) || (/fresh/.test(q.url) && Date.now() - made > 20e3)) read().then(go); else go(); return true;
   }
+  if (url.endsWith('/api/job')) { job(q, r); return true; }
   if (url.endsWith('/api/live')) {
     r.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' }); r.write(': hello\n\n'); if (watch) watch.stop(); const old = watch; watch = new Watch(); if (old) for (const x of old.out) watch.out.add(x); watch.out.add(r); watch.begin();
     q.on('close', () => { watch.out.delete(r); if (!watch.out.size) { watch.stop(); watch = null; } }); return true;

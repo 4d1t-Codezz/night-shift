@@ -10,6 +10,8 @@ export class City {
   load(stories) {
     this.b.clear(); this.ground.cells.fill(0); this.d = stories.map((s, n) => { const [ci, cj] = place(n), D = new District(ci, cj), tl = compile(s), ids = []; s.files.forEach((f, i) => { const l = D.add(i, f.name, f.kind); ids[i] = l ? this.b.add(l) : -1; }); return { n, s, D, tl, ids, x: D.x, z: D.z, crews: null, name: s.name }; }); this.owner = []; this.d.forEach(d => d.ids.forEach((id, i) => { if (id >= 0) this.owner[id] = [d, i]; })); this.cur = null;
   }
+  // one more neighborhood, still an empty lot, next to the ones that are there
+  grow(name) { const n = this.d.length, [ci, cj] = place(n), D = new District(ci, cj), s = { name, files: [], crews: [], events: [], start: Date.now(), end: Date.now(), check: null }, d = { n, s, D, tl: compile(s), ids: [], x: D.x, z: D.z, crews: null, name }; this.d.push(d); return d; }
   // the project being replayed; the others stand finished in the dark around it
   focus(n, t = 0) { const d = this.d[n]; this.cur = d; this.active = [d]; d.t = t; this.wake(d, t); this.site.hist.clear(); this.land(d); for (const o of this.d) if (o !== d) this.still(o); this.b.flush(); }
   wake(d, t) { d.t = t; this.prep(d); d.crews = new Crews(d.D, d.tl.crews, (f, t) => d.D.lots[f] ? stateAt(d.tl.files[f], t).h : 0); d.crews.setTasks(d.tl.tasks, t); d.torch = new Map(); d.runs = new Map(); d.mach = 0; d.wa = [0, 0, 0, 0]; d.first = 0; }

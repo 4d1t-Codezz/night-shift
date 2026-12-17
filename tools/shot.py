@@ -7,7 +7,7 @@ with sync_playwright() as p:
     c=b.new_context(viewport=dict(width=w,height=h),has_touch=w<700,is_mobile=w<700,device_scale_factor=2 if w<700 else 1); g=c.new_page(); seen=set()
     def log(m):
         if m.type in('error','warning') and m.text[:200] not in seen: seen.add(m.text[:200]); print('>',m.type,m.text[:1800])
-    g.on('console',log); g.on('pageerror',lambda e:print('ERR',str(e)[:1500])); g.goto(f'http://127.0.0.1:{port}/'+query); g.wait_for_function('window.A',timeout=40000)
+    g.on('console',log); g.on('pageerror',lambda e:print('ERR',str(e)[:1500])); g.goto(f'http://localhost:{port}/'+query); g.wait_for_function('window.A',timeout=40000)
     for s in sys.argv[4:]:
         n,js,ms=(s.split('|')+['','0'])[:3] if s.count('|')<2 else (s[:s.index('|')],s[s.index('|')+1:s.rindex('|')],s[s.rindex('|')+1:])
         if js:

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'; import { readFileSync, writeFile
 const git = (dir, args, input) => { const r = spawnSync('git', ['-C', dir, ...args], { input, maxBuffer: 1 << 30, windowsHide: true, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } }); return r.status === 0 ? r.stdout : null; };
 export const binary = b => b.subarray(0, 8000).includes(0);
 // History that is already saved does not change, so it is kept in data/git until the project has a new commit. Raise GV after changing what is read here.
-const GV = 1, KEEP = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'git');
+const GV = 1, KEEP = join(process.env.NIGHT_SHIFT_DATA || join(dirname(fileURLToPath(import.meta.url)), '..', 'data'), 'git');
 export function readGit(dir, want) {
   const [top, head] = (git(dir, ['rev-parse', '--show-toplevel', 'HEAD'])?.toString().trim() || '').split('\n').map(s => s.trim().replace(/\\/g, '/')); if (!top || !head || top.toLowerCase() !== dir.toLowerCase()) return [];
   const at = join(KEEP, createHash('sha1').update(dir.toLowerCase()).digest('hex').slice(0, 16) + '.json'); try { const c = JSON.parse(readFileSync(at, 'utf8')); if (c.v === GV && c.head === head) return c.commits.map(x => ({ ...x, files: new Map(x.files) })); } catch {}

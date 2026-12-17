@@ -1,5 +1,5 @@
 import '@fontsource-variable/archivo/wdth.css'; import './style.css'; import * as THREE from 'three';
-import { City } from './world/city.js'; import { Director } from './director.js'; import { UI, $ } from './ui.js'; import { Tour } from './intro.js'; import { Sound } from './sound.js'; import { Live } from './live.js'; import { title, dur, ABOUT } from './plain.js';
+import { City } from './world/city.js'; import { Director } from './director.js'; import { UI, $ } from './ui.js'; import { Tour } from './intro.js'; import { Sound } from './sound.js'; import { Live } from './live.js'; import { Job } from './job.js'; import { title, dur, ABOUT } from './plain.js';
 const q = new URLSearchParams(location.search), FINISHED = { hoverslam: ['Play the finished game', 'https://4d1t-codezz.github.io/hoverslam/'], 'harvey-flood': ['Open the finished flood replay', 'https://4d1t-codezz.github.io/harvey-3d/'] };
 
 // On this computer the local server has every project. A copy without the server falls back to the exported replays, which hold only allow-listed facts.
@@ -25,7 +25,7 @@ const A = window.A = {
   load(l, name) { list = l; city.load(l); const i = l.findIndex(p => p.name === name); city.focus(Math.max(0, i), 0); A.T = city.cur.tl.T; A.ui.project(); },
   run(s, dt = 1 / 30) { for (let i = 0; i < s / dt; i++) frame(dt); A.ui.acc = 0; A.ui.tick(0.2); }, // for tests: move on by hand
 };
-A.ui = new UI(A); A.tour = new Tour(A); A.sound = new Sound(); A.live = new Live(A); A.load(list, q.get('p') || 'hoverslam'); $('#mode').hidden = !local;
+A.ui = new UI(A); A.tour = new Tour(A); A.sound = new Sound(); A.live = new Live(A); A.job = new Job(A); A.load(list, q.get('p') || 'hoverslam'); $('#mode').hidden = !local;
 for (const b of $('#mode').children) { b.classList.toggle('on', b.dataset.m === 'replay'); b.onclick = () => A.setMode(b.dataset.m); }
 $('#bHow').onclick = async () => { await A.setMode('replay'); A.tour.open(); }; $('#bMade').onclick = async () => { $('#dReal').close(); await A.setMode('replay'); A.tour.open('made'); };
 const key = $('#key'); try { key.open = localStorage.keyShut !== '1'; } catch {} key.addEventListener('toggle', () => { try { localStorage.keyShut = key.open ? '0' : '1'; } catch {} });
@@ -44,7 +44,7 @@ canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e
 canvas.addEventListener('pointerleave', () => { A.hover = null; }); canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || A.tour.on) return; const c = crewAt(e), h = c ? null : under(e); if (c) A.ui.crew(...c); else if (h) A.ui.building(...h); else A.ui.close(); });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (A.tour.on) A.tour.end(); else A.ui.close(); return; } if (A.tour.on || A.mode === 'live' || e.target.closest?.('dialog,input,button')) return;
+  if (e.key === 'Escape') { if (A.tour.on) A.tour.end(); else A.ui.close(); return; } if (A.tour.on || A.mode === 'live' || e.target.closest?.('dialog,input,button,textarea,select')) return;
   if (e.key === ' ') { e.preventDefault(); A.play(!A.playing); } if (e.key === 'ArrowRight') A.seek(A.t + 3); if (e.key === 'ArrowLeft') A.seek(A.t - 3);
 });
 

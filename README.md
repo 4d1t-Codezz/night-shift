@@ -11,6 +11,10 @@ A short opening explains this on the city itself, and a small key stays on scree
 
 **Replay** shows one project going up from an empty lot in one to two and a half minutes. **Live** shows the sessions running on this computer right now.
 
+**Give a crew a job** (in Live) makes a new, empty practice folder (`crew-job-1`, `crew-job-2`, …, next to the other projects) and opens the Claude app there with your words typed in. Night Shift never starts Claude: nothing runs until you press send in the Claude app. It is a real chat, so it uses your Claude allowance. The city finds the new chat by its folder, calls it “your crew”, and grows a new neighborhood from an empty lot.
+
+A settings file in the practice folder keeps the crew inside it: it can make and change files there and look things up online, but it can’t run commands, use connected apps, or open files anywhere else. The rules are in `server/jobs.mjs`. They were checked with a signed-out Claude Code, not yet with a real job in the Claude app. The link that opens the app (`claude://code/new`) is not a documented one, so an update to the Claude app could change it.
+
 ## Running it
 
     npm install
@@ -18,7 +22,7 @@ A short opening explains this on the city itself, and a small key stays on scree
     npm run build
     node open.mjs     # or double-click "Night Shift.bat"
 
-`npm run dev` starts the development version on port 5201. `npm test` runs the checks. `python tools/watch.py 1440x860 hoverslam` plays a whole replay with the camera left alone and counts, from the drawn pixels, how often the building named in the caption can be seen.
+`npm run dev` starts the development version on port 5201. `npm test` runs the checks. `python tools/watch.py 1440x860 hoverslam` plays a whole replay with the camera left alone and counts, from the drawn pixels, how often the building named in the caption can be seen. `python tools/job.py 1440x860` tries a whole job with a pretend Claude and made-up logs.
 
 ## How real is it?
 
@@ -37,4 +41,4 @@ For show: the number of workers, vans and cranes, the routes they take, the weat
 
 ## Privacy
 
-The logs are private. The server answers only this computer and passes on file names, sizes, times and kinds of step, never text. A replay that could be shared has to be made with `npm run export`, which builds a new file from a short list of allowed fields, only for projects that are already public. A test fails if anything else gets in.
+The logs are private. The server answers only this computer and passes on file names, sizes, times and kinds of step, never text. The words of a job go into the link and are not kept. Only the app's own page may ask for a job. A replay that could be shared has to be made with `npm run export`, which builds a new file from a short list of allowed fields, only for projects that are already public. A test fails if anything else gets in.

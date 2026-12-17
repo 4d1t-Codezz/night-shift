@@ -8,6 +8,7 @@ export const kindOf = f => {
   if (/(^|\/)(tests?|spec)\//.test(f) || /\.(test|spec)\./.test(b)) return 'test'; if (/^(css|scss)$/.test(e)) return 'style'; if (/^(md|txt)$/.test(e)) return 'doc'; if (/^(html?|liquid)$/.test(e)) return 'page';
   if (/^(json|json5|ya?ml|toml|ini|cfg|gitignore|lock|spec|plist|xml|uproject)$/.test(e) || /config\./.test(b)) return 'setup'; if (/^(bat|cmd|ps1|sh)$/.test(e) || /(^|\/)(tools?|scripts?|bench)\//i.test(f)) return 'tool'; return 'code';
 };
+const few = name => /^crew-job-\d+$/.test(name) ? 1 : 8; // small folders are not worth a neighborhood, except a job somebody gave a crew
 export const keep = f => !SKIP.test(f) && !/(^|\/)(package-lock\.json|.*\.log|.*\.pyc|\$.*)$/.test(f) && !/(^|\/)_?tmp|~$/i.test(f);
 const isDir = p => { try { return statSync(p).isDirectory(); } catch { return false; } };
 
@@ -37,7 +38,7 @@ export function stories(logs, { disk = true, only = null } = {}) {
   const P = new Map(), real = realDirs();
   const get = q => { let p = P.get(q.key); if (!p) P.set(q.key, p = { key: q.key, root: q.root, name: q.name, acts: [], known: new Set() }); return p; };
   for (const L of logs) { const route = router(real); for (const a of L.acts) for (const { q, ops, guess } of route(a)) get(q).acts.push({ crew: L.crew, boss: L.boss, w: a.w, t: a.t, e: a.e, what: a.what, bad: a.bad, skip: a.skip, at: errorFiles(a, q.key), ops, guess }); }
-  const out = []; for (const p of P.values()) { if (only && !only(p)) continue; const wrote = new Set(p.acts.flatMap(a => a.ops.filter(o => (o.k === 'write' || o.k === 'edit') && keep(o.f)).map(o => o.f.toLowerCase()))); if (wrote.size < 8 || !real(p.root)) continue; const s = tell(p, disk); if (s) out.push(s); }
+  const out = []; for (const p of P.values()) { if (only && !only(p)) continue; const wrote = new Set(p.acts.flatMap(a => a.ops.filter(o => (o.k === 'write' || o.k === 'edit') && keep(o.f)).map(o => o.f.toLowerCase()))); if (wrote.size < few(p.name) || !real(p.root)) continue; const s = tell(p, disk); if (s) out.push(s); }
   return out.sort((a, b) => a.start - b.start);
 }
 
@@ -100,7 +101,7 @@ function tell(p, disk) {
     else if (e.k === 'gone') { size.delete(f); open.delete(f); } else if (e.k === 'fail') { if (!e.sure) o.q = 1; if (f && i >= 0) open.set(f, 1); }
     const z = res.at(-1); if (o.k === 'read' && z?.k === 'read' && z.f === o.f && z.c === o.c) { z.d = Math.max(z.d, o.t + o.d - z.t); continue; } res.push(o);
   }
-  if (list.length < 8) return null; const cs = [...crews]; return { name: p.name, root: p.root, start: first, end: Math.max(...acts.map(a => a.e)), files: list, crews: cs.map(([id, c]) => ({ id, boss: c.boss ? cs.findIndex(x => x[0] === c.boss) : -1, helper: !!c.boss })), events: res, check };
+  if (list.length < few(p.name)) return null; const cs = [...crews]; return { name: p.name, root: p.root, start: first, end: Math.max(...acts.map(a => a.e)), files: list, crews: cs.map(([id, c]) => ({ id, boss: c.boss ? cs.findIndex(x => x[0] === c.boss) : -1, helper: !!c.boss })), events: res, check };
 }
 const nearest = (acts, t, crew) => { let b = null; for (const a of acts) { if (a.t > t + 2000) break; b = a; } return crew(b || acts[0]); };
 const born = (p, a, b) => { try { const t = statSync(p).birthtimeMs; return t > a && t < b + 2000 ? t : null; } catch { return null; } };

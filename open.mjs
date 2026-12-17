@@ -1,6 +1,6 @@
 // Serves the finished build on this computer only, with the live log feed next to it, and opens it in the default browser.
 import http from 'node:http'; import { createReadStream, statSync, existsSync } from 'node:fs'; import { resolve, extname, sep, dirname } from 'node:path'; import { exec } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { handle } from './server/api.mjs';
-const root = resolve(dirname(fileURLToPath(import.meta.url)), 'dist'), port = 5202, url = `http://localhost:${port}/`;
+const root = resolve(dirname(fileURLToPath(import.meta.url)), 'dist'), port = +process.env.PORT || 5202, url = `http://localhost:${port}/`;
 const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
 const show = () => { if (!process.argv.includes('--quiet')) exec(`start "" "${url}"`); };
 if (!existsSync(root)) { console.log('\n  There is no finished build yet. Run: npm run build\n'); process.exit(1); }

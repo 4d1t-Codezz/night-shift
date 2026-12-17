@@ -6,6 +6,6 @@ const cache = new Map();
 export function locate(p) {
   if (!p) return null; let r = cache.get(p); if (r !== undefined) return r; r = null; const q = p.replace(/^c:/, 'C:'), l = q.toLowerCase() + '/';
   let best = null; for (const [s, low] of PLACES) if (l.startsWith(low) && l.length > low.length && (!best || s.length > best.length)) best = s;
-  if (best) { const rest = q.slice(best.length + 1).split('/'), name = rest[0]; if (name && name[0] !== '.' && !(/Downloads$/.test(best) && rest.length < 2 && /\.\w+$/.test(name)) && !/\.\w{2,5}$/.test(name)) r = { root: best + '/' + name, key: (best + '/' + name).toLowerCase(), name, file: rest.slice(1).join('/') || null }; }
+  if (best) { const rest = q.slice(best.length + 1).split('/'), name = rest[0]; if (name && name[0] !== '.' && !(/Downloads$/.test(best) && rest.length < 2 && /\.\w+$/.test(name)) && !/\.\w{2,5}$/.test(name)) r = { root: best + '/' + name, key: (best + '/' + name).toLowerCase(), name, file: rest.slice(1).join('/') || null }; const m = r?.file?.match(/^\.claude\/worktrees\/([^/]+)(?:\/(.*))?$/); if (m) { r.tree = `${r.root}/.claude/worktrees/${m[1]}`; r.file = m[2] || null; } } // a separate working copy still belongs to its project
   if (cache.size > 50000) cache.clear(); cache.set(p, r); return r;
 }

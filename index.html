@@ -39,13 +39,18 @@
   <li><i class="k5"></i><span><b>Lights on</b> The work is saved.</span></li>
 </ul></details>
 
-<section id="crews" hidden><h2>On shift now</h2><ul id="crewList"></ul><p id="crewNone" class="dim"></p></section>
+<section id="crews" hidden><header><h2>On shift now</h2><button id="bJob">Give a crew a job</button></header><ul id="jobs" hidden></ul><ul id="crewList"></ul><p id="crewNone" class="dim"></p></section>
 
 <section id="card" hidden><button class="x" id="cX" aria-label="Close">Close</button><div id="cBody"></div></section>
 <section id="end" hidden><h2></h2><p></p><div class="act"></div></section>
 
 <dialog id="dPick"><form method="dialog"><button class="x">Close</button></form><h2>Pick a project</h2><p class="dim" id="pickSay"></p><div id="pickList"></div></dialog>
 <dialog id="dReal"><form method="dialog"><button class="x">Close</button></form><h2>How real is this?</h2><div id="realBody"></div><h3>Behind the scenes</h3><p>Three short steps on what was hard about making this.</p><p><button id="bMade">Show me what was hard</button></p></dialog>
+<dialog id="dJob"><form method="dialog"><button class="x">Close</button></form><h2>Give a crew a job</h2>
+  <p>Say what you want built. The Claude app opens with it typed in, and nothing starts until you press send there. Then a new neighborhood goes up here in the city.</p>
+  <label for="jText">The job</label><textarea id="jText" rows="5" maxlength="4000" placeholder="For example: a snake game I can open in my browser"></textarea>
+  <p id="jNote" role="status"></p><div class="act"><button id="jSend" class="main">Open in the Claude app</button></div>
+  <p class="dim">This is a real job and uses your Claude allowance, like any chat. The crew works in a new, empty practice folder. It can make files there, but it can’t run commands or change your other projects.</p></dialog>
 <p id="boot">Reading the city…</p>
 <script type="module" src="/src/main.js"></script>
 </body></html>

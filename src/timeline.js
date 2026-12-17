@@ -8,7 +8,7 @@ export function compile(story, secs) {
   const ev = story.events.slice(0, last + 1), raw = [0]; let commits = ev.filter(e => e.k === 'commit').length, x = 0; const cw = Math.min(W.commit, 40 / Math.max(1, commits));
   for (let i = 0; i < ev.length; i++) { const gap = i ? Math.max(0, (ev[i].t - ev[i - 1].t) / 1000) : 0; x += Math.min(1.6, Math.pow(gap, 0.45) * 0.07); raw[i] = x; x += (ev[i].k === 'commit' ? cw : W[ev[i].k] ?? 0.2) * 0.5; }
   const T = secs || Math.min(150, Math.max(62, 58 + Math.min(32, ev.length / 18)) + Math.max(0, ev.length - 576) / 25), lead = 5, tail = 5, k = (T - lead - tail) / Math.max(x, 1e-6), at = raw.map(r => lead + r * k);
-  const real = t => { if (t <= at[0]) return 0; let a = 0, b = at.length - 1; if (t >= at[b]) return ev[b].t; while (b - a > 1) { const m = (a + b) >> 1; if (at[m] <= t) a = m; else b = m; } return ev[a].t + (ev[b].t - ev[a].t) * (t - at[a]) / Math.max(1e-6, at[b] - at[a]); };
+  const real = t => { if (!ev.length || t <= at[0]) return 0; let a = 0, b = at.length - 1; if (t >= at[b]) return ev[b].t; while (b - a > 1) { const m = (a + b) >> 1; if (at[m] <= t) a = m; else b = m; } return ev[a].t + (ev[b].t - ev[a].t) * (t - at[a]) / Math.max(1e-6, at[b] - at[a]); };
   const F = story.files.map((f, i) => ({ i, ...f, steps: [], alarms: [], reads: 0, redo: 0, born: Infinity, gone: Infinity, lit: Infinity })), tasks = [], marks = [];
   ev.forEach((e, i) => {
     const [lo, hi] = LEN[e.k] || [1, 2], p = at[i]; let q = Math.min(hi, Math.max(lo, (e.d / 1000) * 0.05)), n0 = 0; const f = F[e.f];
