@@ -1,7 +1,7 @@
 // The people and vehicles. Each session is a crew; a crew has several squads, each with a van. The story decides what must be built and when;
 // this decides who goes, which way they drive, who waits at the crossing, and where they stand. Squads leave early so they arrive on time.
 import { CURB, WALK, P } from './layout.js'; import { Roads, along } from './roads.js'; import { isBuild } from './timeline.js'; import { inset } from './rules.js';
-const LOOK = 9, MAXSQ = 26, PER = 14, WALKV = 8.5, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const LOOK = 14, MAXSQ = 36, PER = 20, WALKV = 8.5, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const NEEDS = k => isBuild(k) || k === 'read' || k === 'fail' || k === 'gone';
 export class Crews {
   // top(f, t) gives the height of building f, so people stand on the real roof
@@ -25,17 +25,18 @@ export class Crews {
     const first = this.tasks.find(k => NEEDS(k.k) && k.f >= 0 && !this.helper(k.c)); if (first) for (let n = 0; n < PER; n++) this.squad(first.c);
     for (const k of this.tasks) { if (k.p > t) break; if (k.done || !NEEDS(k.k) || k.f < 0) continue; const l = this.D.lots[k.f]; if (!l) continue; if (this.helper(k.c)) { this.fly(k); continue; } const q = this.pick(k, l); if (!q || q.mode !== 'home') continue; k.sent = true; this.free(q.van.spot); q.van.spot = this.lotSpot(l) || this.yardSpot(); if (!q.van.spot) continue; this.spotPos(q.van.spot, q.van); q.task = k; q.lot = l; this.atWork(q); }
   }
-  // closest squad of that crew which is not needed elsewhere
+  // closest squad of that crew which is free; nobody walks off a job before it is done
   pick(k, l) {
-    let best = null, bd = 1e9; for (const q of this.squads) { if (q.c !== k.c && q.mode !== 'home') continue; if (q.mode !== 'home' && q.mode !== 'rest' && !(q.mode === 'on' && q.until < k.p - 0.4)) continue; const same = q.lot === l && q.mode !== 'home', d = same ? -1 : Math.hypot(q.van.x - l.x, q.van.z - l.z) + (q.c !== k.c ? 400 : 0); if (d < bd) { bd = d; best = q; } }
+    let best = null, bd = 1e9; for (const q of this.squads) { if (q.c !== k.c && q.mode !== 'home') continue; if (q.mode !== 'home' && q.mode !== 'rest' && !(q.mode === 'on' && q.until <= this.now + 0.05)) continue; const same = q.lot === l && q.mode !== 'home', d = same ? -1 : Math.hypot(q.van.x - l.x, q.van.z - l.z) + (q.c !== k.c ? 400 : 0); if (d < bd) { bd = d; best = q; } }
     const own = this.squads.filter(q => q.c === k.c).length; if ((!best || best.c !== k.c) && own < PER && this.squads.length < MAXSQ) best = this.squad(k.c) || best; if (best) { best.c = k.c; for (const m of best.men) m.c = k.c; } return best;
   }
   fly(k) { let d = this.drones.filter(d => d.c === k.c); let b = d.find(x => !x.task || x.task.p + x.task.q < this.now); if (!b && d.length < 3 && this.drones.length < 18) { b = { c: k.c, x: this.D.x + (this.rnd() - 0.5) * 20, y: 18, z: this.D.z + (this.rnd() - 0.5) * 20, vx: 0, vy: 0, vz: 0, ph: this.rnd() * 6, beam: 0 }; this.drones.push(b); } if (b) { b.task = k; b.lot = this.D.lots[k.f]; } k.sent = true; }
   send(q, l, k) {
+    if (q.mode === 'on' && q.lot === l) { q.task = k; q.until = k.p + k.q; return true; } // already up there: simply carry on
     q.task = k; q.lot = l; q.until = k.p + k.q; const v = q.van; v.type = k.k === 'fail' || k.fix ? 3 : k.k === 'new' ? 1 : k.k === 'add' ? 2 : 0;
     const near = v.spot && v.spot.i === l.i && v.spot.j === l.j && v.spot.sx === l.sx; if (near) { this.walkIn(q); return true; }
     const to = this.lotSpot(l); if (!to) return false; const r = this.roads.drive({ ...v.spot }, to); if (!r) { this.free(to); return false; }
-    this.free(v.spot); v.spot = to; v.route = r; v.s = 0; v.v = 0; v.hint = 0; v.moving = true; q.mode = 'ride'; for (const m of q.men) m.on = false; const left = Math.max(1.2, k.p - this.now - 1.2); v.max = clamp(r.len / left * 1.25 + 4, 15, 40); this.stats.rides++; return true;
+    this.free(v.spot); v.spot = to; v.route = r; v.s = 0; v.v = 0; v.hint = 0; v.moving = true; q.mode = 'ride'; for (const m of q.men) m.on = false; const left = Math.max(1.2, k.p - this.now - 3); /* parked three seconds early, for the walk to the door */ v.max = clamp(r.len / left * 1.25 + 4, 15, 40); this.stats.rides++; return true;
   }
   door(l) { return [l.x + l.sx * l.w / 2, l.z]; }
   walkIn(q) { // van -> footpath -> door

@@ -1,5 +1,5 @@
 import '@fontsource-variable/archivo/wdth.css'; import './style.css'; import * as THREE from 'three';
-import { City } from './world/city.js'; import { Director } from './director.js'; import { UI, $ } from './ui.js'; import { Tour } from './intro.js'; import { Sound } from './sound.js'; import { Live } from './live.js'; import { title, dur } from './plain.js';
+import { City } from './world/city.js'; import { Director } from './director.js'; import { UI, $ } from './ui.js'; import { Tour } from './intro.js'; import { Sound } from './sound.js'; import { Live } from './live.js'; import { title, dur, ABOUT } from './plain.js';
 const q = new URLSearchParams(location.search), FINISHED = { hoverslam: ['Play the finished game', 'https://4d1t-codezz.github.io/hoverslam/'], 'harvey-flood': ['Open the finished flood replay', 'https://4d1t-codezz.github.io/harvey-3d/'] };
 
 // On this computer the local server has every project. A copy without the server falls back to the exported replays, which hold only allow-listed facts.
@@ -27,7 +27,8 @@ const A = window.A = {
 };
 A.ui = new UI(A); A.tour = new Tour(A); A.sound = new Sound(); A.live = new Live(A); A.load(list, q.get('p') || 'hoverslam'); $('#mode').hidden = !local;
 for (const b of $('#mode').children) { b.classList.toggle('on', b.dataset.m === 'replay'); b.onclick = () => A.setMode(b.dataset.m); }
-$('#bHow').onclick = async () => { await A.setMode('replay'); A.tour.open(); };
+$('#bHow').onclick = async () => { await A.setMode('replay'); A.tour.open(); }; $('#bMade').onclick = async () => { $('#dReal').close(); await A.setMode('replay'); A.tour.open('made'); };
+const key = $('#key'); try { key.open = localStorage.keyShut !== '1'; } catch {} key.addEventListener('toggle', () => { try { localStorage.keyShut = key.open ? '0' : '1'; } catch {} });
 $('#bSound').onclick = () => { const on = A.sound.toggle(); $('#bSound').textContent = on ? 'Sound on' : 'Sound off'; $('#bSound').setAttribute('aria-pressed', on); };
 
 // pointing and clicking
@@ -52,14 +53,14 @@ const TIERS = [[1.5, 0.5, true], [1, 0.5, true], [0.85, 0.35, true], [0.7, 0.3, 
 const fit = () => { dir.tall = innerHeight > innerWidth * 1.05; const [pr, rf, ao] = TIERS[tier]; city.refl = rf; city.ao = ao; city.size(innerWidth, innerHeight, Math.min(devicePixelRatio, pr)); };
 addEventListener('resize', fit); fit();
 function frame(rdt) {
-  city.rdt = rdt; let dt = 0; if (A.mode === 'live') { dt = rdt; A.t += dt; A.live.tick(rdt); } else if (A.playing && !A.drag) { dt = Math.min(rdt * A.speed, A.T - A.t); A.t += dt; }
+  city.rdt = rdt; let dt = 0; if (A.mode === 'live') { if (A.live.ready) { dt = rdt; A.t += dt; } A.live.tick(rdt); } else if (A.playing && !A.drag) { dt = Math.min(rdt * A.speed, A.T - A.t); A.t += dt; }
   city.update(A.t, dt, dir.look); dir.rate = A.mode === 'live' || !A.playing ? 1 : A.speed || 1; dir.live = A.mode === 'live'; dir.step(rdt, A.t); if (A.tour.on) A.tour.tick(rdt); else A.ui.tick(rdt); hear(dt);
   if (A.mode === 'replay' && !A.tour.on && A.t >= A.T - 0.02 && !A.ended) { A.ended = true; A.playing = false; finish(); }
 }
 let heard = null; function hear(dt) { if (!A.sound.on) return; for (const k of city.cur.doing || []) if ((k.k === 'fail' || k.k === 'commit') && k !== heard && A.t - k.p < 0.3 && A.t >= k.p) { heard = k; k.k === 'fail' ? A.sound.alarm() : A.sound.lights(); } if (dt > 0 && Math.random() < dt * 2.2 * Math.min(4, city.jobs.length + 0.3)) A.sound.tap(); }
 function finish() {
   const d = city.cur, tl = d.tl, n = tl.files.filter(f => f.gone > 1e8 && f.born < 1e8).length, p = FINISHED[d.name], E = $('#end'), act = E.querySelector('.act'); E.querySelector('h2').textContent = `${title(d.name)} is finished`; act.innerHTML = '';
-  E.querySelector('p').textContent = `${n} files, built over ${dur(tl.span)}. You watched it in ${Math.round(tl.T)} seconds.` + (p ? ' It is a real thing, and you can use it.' : '');
+  E.querySelector('p').textContent = (ABOUT[d.name] ? `You just watched Claude make ${ABOUT[d.name]}. ` : '') + `${n} files, made over ${dur(tl.span)}, shown in ${Math.round(tl.T)} seconds.` + (p ? ' You can open the finished thing:' : '');
   if (p) { const a = document.createElement('a'); a.className = 'main'; a.href = p[1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p[0]; act.append(a); }
   for (const [t, f] of [['Watch again', () => A.start()], ...(list.length > 1 ? [['Pick another project', () => $('#bPick').click()]] : [])]) { const b = document.createElement('button'); b.textContent = t; b.onclick = f; act.append(b); } E.hidden = false; A.ui.close(); E.hidden = false;
 }

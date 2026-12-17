@@ -4,7 +4,7 @@ const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', 
 export class Live {
   constructor(a) { this.a = a; this.on = false; this.runs = new Map(); this.crews = []; }
   async start() {
-    const a = this.a; this.on = true; $('#crewNone').textContent = 'Reading the logs…'; $('#crewList').innerHTML = ''; const r = await fetch('api/city?fresh'); if (!this.on || !r.ok) return; const l = this.fresh = (await r.json()).projects, c = a.city; c.load(l); this.runs.clear();
+    const a = this.a; this.on = true; this.ready = false; a.seek(a.T - 0.1); a.dir.auto = true; a.dir.script = { key: 'wide-wait', x: a.city.cur.x, y: 14, z: a.city.cur.z, r: a.city.cur.size * 1.6, el: 0.36, az: a.dir.at.az, drift: 0.04 }; /* the finished city stands still until the logs are in */ $('#crewNone').textContent = 'Reading the logs…'; $('#crewList').innerHTML = ''; const r = await fetch('api/city?fresh'); if (!this.on || !r.ok) return; this.ready = true; a.dir.script = null; const l = this.fresh = (await r.json()).projects, c = a.city; c.load(l); this.runs.clear();
     // every project stands finished; districts wake up when a session works in them
     for (const d of c.d) { d.tl.open = true; d.t = d.tl.T; d.seen = -1e9; } c.focus(Math.max(0, l.findIndex(p => p.name === l.reduce((x, y) => y.end > x.end ? y : x).name)), 0); a.T = 1e12; a.t = c.cur.tl.T; c.cur.t = a.t; c.wake(c.cur, a.t); c.cur.seen = 0; this.clock = 0; this.map(); a.ui.project(); a.dir.auto = true; a.dir.goal = null; this.wide = 0;
     this.es = new EventSource('api/live'); this.es.onmessage = e => { if (this.on) this.hear(JSON.parse(e.data)); }; this.es.onerror = () => { $('#crewNone').textContent = 'Lost touch with the log reader. Trying again…'; };

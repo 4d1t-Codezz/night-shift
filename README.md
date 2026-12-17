@@ -1,13 +1,15 @@
 # Night Shift
 
-A city at night that is really a record of AI coding work. Each project is a district, each file is a building, and each Claude Code session is a construction crew.
+A city at night that is really a record of AI coding work. Each project is a district, each file is a building, and each chat with Claude is a construction crew.
 
 - Writing code adds floors. Reading a file sends someone in with a torch. Running a command starts a machine.
 - When a command fails an alarm goes off at the building it happened in, and it stops when that file is next changed.
 - A helper agent is a smaller crew with its own vehicle or a drone.
 - When work is saved (a commit) the lights come on.
 
-**Replay** shows one project going up from an empty lot in a little over a minute. **Live** shows the sessions running on this computer right now.
+A short opening explains this on the city itself, and a small key stays on screen. What was hard to make is in a second set of steps, under “How real is this?”.
+
+**Replay** shows one project going up from an empty lot in one to two and a half minutes. **Live** shows the sessions running on this computer right now.
 
 ## Running it
 

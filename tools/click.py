@@ -11,7 +11,7 @@ with sync_playwright() as p:
     def hit(sel): (g.tap if phone else g.click)(sel,timeout=6000)
     def at(x,y): (g.touchscreen.tap if phone else g.mouse.click)(x,y)
     g.goto(f'http://127.0.0.1:{port}/'); g.wait_for_function('window.A&&A.tour.on',timeout=40000); g.wait_for_timeout(5000); shot('opening step 1')
-    for i in range(4): hit('#tNext'); g.wait_for_timeout(6500); shot(f'opening step {i+2}')
+    for i in range(g.evaluate('A.tour.steps.length')-1): hit('#tNext'); g.wait_for_timeout(6500); shot(f'opening step {i+2}')
     hit('#tNext'); g.wait_for_timeout(14000); shot('replay 14 s'); print('time',g.evaluate('A.t'),'tour',g.evaluate('A.tour.on'))
     # take over the camera by dragging, then hand it back
     if not phone:
@@ -23,6 +23,9 @@ with sync_playwright() as p:
     if q: at(q[0],q[1]); g.wait_for_timeout(900); shot('building card'); print(g.evaluate("document.querySelector('#card').hidden?'NO CARD':document.querySelector('#card').innerText"))
     q=g.evaluate('''()=>{const c=A.city,V=c.cam.position.constructor;return (c.tags||[]).length+' tags'}'''); print(q)
     g.evaluate('A.ui.close()'); hit('#bReal'); g.wait_for_timeout(600); shot('how real'); g.keyboard.press('Escape'); g.wait_for_timeout(300)
+    # the second, optional set of steps
+    hit('#bReal'); g.wait_for_timeout(300); hit('#bMade'); g.wait_for_timeout(1500); print('behind the scenes',g.evaluate("[A.tour.on,A.tour.steps.length,document.querySelector('#tBody h2').textContent]")); hit('#tNext'); hit('#tNext'); g.wait_for_timeout(2500); shot('behind the scenes 3'); hit('#tNext'); g.wait_for_timeout(1500); print('back in the replay',not g.evaluate('A.tour.on'))
+    g.wait_for_timeout(300)
     hit('#bPick'); g.wait_for_timeout(600); shot('project list'); g.keyboard.press('Escape'); g.wait_for_timeout(300)
     hit('#bSpeed'); g.evaluate('A.dir.follow();A.play(true)'); g.wait_for_timeout(1500); print('speed',g.evaluate('A.speed'))
     # drag the timeline
