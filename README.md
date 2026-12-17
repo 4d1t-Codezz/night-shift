@@ -41,7 +41,7 @@ node open.mjs
 
 `npm run read` goes through your Claude Code logs, prints a summary and checks it against git. It only ever reads them. After the first time, you can double-click `Night Shift.bat` instead.
 
-If nothing has been read yet, the app shows two example replays: Hoverslam and a [flood map of Houston](https://github.com/4d1t-Codezz/harvey-3d).
+On a computer with no Claude Code logs, the app shows two example replays: Hoverslam and a [flood map of Houston](https://github.com/4d1t-Codezz/harvey-3d).
 
 ## How real is it?
 
