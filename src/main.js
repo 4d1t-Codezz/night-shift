@@ -4,7 +4,7 @@ const q = new URLSearchParams(location.search), FINISHED = { hoverslam: ['Play t
 
 // On this computer the local server has every project. A copy without the server falls back to the exported replays, which hold only allow-listed facts.
 async function stories() {
-  try { const r = await fetch('api/city'); if (r.ok && /json/.test(r.headers.get('content-type'))) return [(await r.json()).projects, true]; } catch {}
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) try { const r = await fetch('api/city'); if (r.ok && /json/.test(r.headers.get('content-type'))) return [(await r.json()).projects, true]; } catch {}
   const ix = await (await fetch('replays/index.json')).json(); return [await Promise.all(ix.map(async n => (await fetch(`replays/${n}.json`)).json())), false];
 }
 let [list, local] = await stories();

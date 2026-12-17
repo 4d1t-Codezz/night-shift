@@ -2,6 +2,8 @@
 
 **Watch an AI build something.** Night Shift turns the logs that [Claude Code](https://claude.com/claude-code) keeps on your computer into a 3D city at night. Every project is a neighborhood, every file is a building, and every chat with Claude is a construction crew.
 
+**[Watch it in your browser](https://4d1t-codezz.github.io/night-shift/)**
+
 ![A neighborhood going up from an empty lot as Claude writes the files](docs/build.webp)
 
 *A real recording: the 1 h 15 min it took to make [Hoverslam](https://github.com/4d1t-Codezz/hoverslam), played back in about a minute.*
@@ -28,9 +30,11 @@
 
 ![Work saved: the lights come on across the whole neighborhood](docs/lights.jpg)
 
+The web version has Replay only, with two example projects. Live and giving a crew a job need the app running on your own computer.
+
 ## Run it
 
-You need [Node.js](https://nodejs.org), and it is made for Windows.
+To see your own projects, you need [Node.js](https://nodejs.org), and it is made for Windows.
 
 ```
 npm install
@@ -41,7 +45,7 @@ node open.mjs
 
 `npm run read` goes through your Claude Code logs, prints a summary and checks it against git. It only ever reads them. After the first time, you can double-click `Night Shift.bat` instead.
 
-On a computer with no Claude Code logs, the app shows two example replays: Hoverslam and a [flood map of Houston](https://github.com/4d1t-Codezz/harvey-3d).
+On a computer with no Claude Code logs, the app shows the same two examples as the web version: Hoverslam and a [flood map of Houston](https://github.com/4d1t-Codezz/harvey-3d).
 
 ## How real is it?
 

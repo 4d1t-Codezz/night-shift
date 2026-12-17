@@ -1,4 +1,4 @@
-# Clicks through the finished build like a visitor, in a muted headless browser. usage: click.py prefix WxH [port]
+# Clicks through the finished build like a visitor, in a muted headless browser. usage: click.py prefix WxH [port or web address]
 import sys,json
 from playwright.sync_api import sync_playwright
 pre,size=sys.argv[1:3]; w,h=map(int,size.split('x')); port=sys.argv[3] if len(sys.argv)>3 else '5202'; phone=w<700
@@ -10,7 +10,7 @@ with sync_playwright() as p:
     def shot(name): g.screenshot(path=f'shots/{pre}{n[0]}.png'); print(n[0],name); n[0]+=1
     def hit(sel): (g.tap if phone else g.click)(sel,timeout=6000)
     def at(x,y): (g.touchscreen.tap if phone else g.mouse.click)(x,y)
-    g.goto(f'http://127.0.0.1:{port}/'); g.wait_for_function('window.A&&A.tour.on',timeout=40000); g.wait_for_timeout(5000); shot('opening step 1')
+    g.goto(port if '://' in port else f'http://127.0.0.1:{port}/'); g.wait_for_function('window.A&&A.tour.on',timeout=40000); g.wait_for_timeout(5000); shot('opening step 1')
     for i in range(g.evaluate('A.tour.steps.length')-1): hit('#tNext'); g.wait_for_timeout(6500); shot(f'opening step {i+2}')
     hit('#tNext'); g.wait_for_timeout(14000); shot('replay 14 s'); print('time',g.evaluate('A.t'),'tour',g.evaluate('A.tour.on'))
     # take over the camera by dragging, then hand it back
